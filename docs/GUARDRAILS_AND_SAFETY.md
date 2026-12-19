@@ -80,5 +80,5 @@ LLMUnavailable in a node -> append to state.errors -> supervisor guard -> escala
 
 ## 7. Access and audit
 - Clinician endpoints need `CLINICIAN_API_KEY`. `reviewer_id` is recorded on every decision.
-- `audit_log` is append-only (DB role without UPDATE/DELETE).
+- `audit_log` is append-only (a DB trigger rejects UPDATE/DELETE).
 - Logs carry no PHI: ids, node names, and counts only.

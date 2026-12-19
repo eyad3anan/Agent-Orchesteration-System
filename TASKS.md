@@ -20,15 +20,16 @@ Work top to bottom. Each phase ends with a check that must pass before you start
 **Check:** `docker compose up -d` shows all services healthy.
 
 ## Phase 2: Memory layer
-- [ ] SQLAlchemy models: `tasks`, `approvals`, `audit_log`, `patients` (see MEMORY_SCHEMA.md)
-- [ ] Alembic initial migration
-- [ ] `app/memory/checkpointer.py`: `PostgresSaver` from a connection pool; `setup.py` calls `.setup()`
-- [ ] `app/memory/vector_store.py`: Chroma client, `clinical_guidelines` + `patient_memory` collections
-- [ ] Chunking + embedding + metadata tagging; `expires_at` filter and a purge job
-- [ ] `seed_knowledge.py` with sample (public, non-proprietary) guideline text
-- [ ] Unit tests for chunking and metadata; integration test for upsert/query/expire
+- [x] SQLAlchemy models: `tasks`, `approvals`, `audit_log`, `patients` (see MEMORY_SCHEMA.md)
+- [x] Alembic initial migration
+- [x] `app/memory/checkpointer.py`: `PostgresSaver` from a connection pool; `setup.py` calls `.setup()`
+- [x] `app/memory/vector_store.py`: Chroma client, `clinical_guidelines` + `patient_memory` collections
+- [x] Chunking + embedding + metadata tagging; `expires_at` filter and a purge job
+- [x] `seed_knowledge.py` with sample (public, non-proprietary) guideline text
+- [x] Unit tests for chunking and metadata; integration test for upsert/query/expire
 
 **Check:** a checkpoint can be written and read back by `thread_id`, and a Chroma query returns seeded chunks.
+- [x] Run `seed_knowledge` with a real `GEMINI_API_KEY` (integration tests use a fake embedder)
 
 ## Phase 3: LLM and safety layer
 - [ ] `app/safety/redaction.py`: PHI redaction (names, DOB, MRN, phone, email, address, SSN) with a reversible token map

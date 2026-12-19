@@ -60,7 +60,7 @@ CREATE TABLE audit_log (
   payload_hash  TEXT NOT NULL,          -- sha256 of the canonical JSON payload
   payload       JSONB NOT NULL,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
-);  -- append-only: app DB role has INSERT/SELECT only
+);  -- append-only: a trigger rejects UPDATE/DELETE (initial migration)
 
 CREATE TABLE slots    (slot_id TEXT PRIMARY KEY, start_at TIMESTAMPTZ, clinician TEXT, booked BOOLEAN DEFAULT false);
 CREATE TABLE bookings (idempotency_key TEXT PRIMARY KEY, slot_id TEXT REFERENCES slots, patient_id TEXT, thread_id UUID, created_at TIMESTAMPTZ DEFAULT now());
@@ -68,12 +68,14 @@ CREATE TABLE outbox   (id BIGSERIAL PRIMARY KEY, patient_id TEXT, template_id TE
 ```
 
 ## 3. ChromaDB: long-term vector memory
-Client: `chromadb.HttpClient(host=CHROMA_HOST, port=CHROMA_PORT)`. Embeddings: Gemini `GEMINI_EMBEDDING_MODEL` (default `gemini-embedding-001`; Groq has no embeddings API), set via a custom Chroma embedding function (`task_type=RETRIEVAL_DOCUMENT` on write, `RETRIEVAL_QUERY` on query) so the same model is used at write and query time. Distance: cosine.
+Client: `chromadb.HttpClient(host=CHROMA_HOST, port=CHROMA_PORT)`. Embeddings: Gemini `GEMINI_EMBEDDING_MODEL` (default `gemini-embedding-001`; Groq has no embeddings API), computed in our code and passed to Chroma as vectors (`task_type=RETRIEVAL_DOCUMENT` on write, `RETRIEVAL_QUERY` on query). Collections have no embedding function, so tests can inject a fake embedder so the same model is used at write and query time. Distance: cosine.
 
 ### Collection `clinical_guidelines`
 - **Source:** markdown/PDF guideline files in `data/guidelines/` (sample, public-domain content only).
 - **Chunking:** split on headings first, then a recursive split to ~800 tokens with 100-token overlap. Never split a table or numbered list mid-item.
-- **ID:** `g_{sha1(source + section + chunk_index)[:8]}`, so re-ingesting is idempotent (upsert).
+- **Doc metadata:** each file starts with `<!-- specialty: cardiology; doc_version: 2026-12 -->`.
+- **Chunk IDs** include the section index, so two sections with the same heading don't collide.
+- **ID:** `g_{sha1(source + section_index:section + chunk_index)[:8]}`, so re-ingesting is idempotent (upsert).
 - **Metadata:**
   ```json
   { "source": "chest_pain_protocol.md", "section": "Red flags", "specialty": "cardiology",

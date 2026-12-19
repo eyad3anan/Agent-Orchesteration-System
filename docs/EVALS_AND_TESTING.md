@@ -65,7 +65,7 @@ Run against real Postgres/Redis/Chroma (docker), with Celery in eager mode for s
 | PHI redaction | `test_redaction_*`, `test_no_phi_in_llm_payloads` |
 | Loop caps | `test_recursion_limit`, `test_visit_cap` |
 | Fallback | `test_fallback_*` |
-| Audit append-only | `test_audit_role_cannot_update` |
+| Audit append-only | `test_audit_log_is_append_only` |
 
 ## 6. When evals run
 - Free-tier note: cache eval responses (`tests/evals/.cache/`, keyed by prompt version + input hash) so re-runs don't burn the daily quota.
