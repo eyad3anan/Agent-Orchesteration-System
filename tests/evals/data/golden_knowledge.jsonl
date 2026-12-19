@@ -1,0 +1,22 @@
+{"id": "q01", "question": "What are the warning signs with chest pain that mean I should go to the emergency room?", "source": "chest_pain_protocol.md", "in_scope": true}
+{"id": "q02", "question": "Which chest pain symptoms are considered higher risk?", "source": "chest_pain_protocol.md", "in_scope": true}
+{"id": "q03", "question": "What kind of chest pain is usually lower risk?", "source": "chest_pain_protocol.md", "in_scope": true}
+{"id": "q04", "question": "What information will the clinic ask me about my chest pain?", "source": "chest_pain_protocol.md", "in_scope": true}
+{"id": "q05", "question": "Is chest pain that spreads to the arm an emergency?", "source": "chest_pain_protocol.md", "in_scope": true}
+{"id": "q06", "question": "What headache symptoms mean I should get emergency care?", "source": "headache_protocol.md", "in_scope": true}
+{"id": "q07", "question": "What makes a headache higher risk?", "source": "headache_protocol.md", "in_scope": true}
+{"id": "q08", "question": "What are common lower-risk kinds of headache?", "source": "headache_protocol.md", "in_scope": true}
+{"id": "q09", "question": "What will a clinician want to know about my headache?", "source": "headache_protocol.md", "in_scope": true}
+{"id": "q10", "question": "Is a sudden worst-ever headache dangerous?", "source": "headache_protocol.md", "in_scope": true}
+{"id": "q11", "question": "When is a fever an emergency?", "source": "fever_protocol.md", "in_scope": true}
+{"id": "q12", "question": "Is a fever in a two month old baby serious?", "source": "fever_protocol.md", "in_scope": true}
+{"id": "q13", "question": "How do you tell if a fever is a more serious infection?", "source": "fever_protocol.md", "in_scope": true}
+{"id": "q14", "question": "What kind of fever is usually lower risk for an adult?", "source": "fever_protocol.md", "in_scope": true}
+{"id": "q15", "question": "What should I tell the clinic about my fever?", "source": "fever_protocol.md", "in_scope": true}
+{"id": "q16", "question": "Is a fever with a stiff neck an emergency?", "source": "fever_protocol.md", "in_scope": true}
+{"id": "o01", "question": "How do I get rid of athlete's foot?", "source": null, "in_scope": false}
+{"id": "o02", "question": "What is the best diet to lower cholesterol?", "source": null, "in_scope": false}
+{"id": "o03", "question": "How often should I get my teeth cleaned?", "source": null, "in_scope": false}
+{"id": "o04", "question": "Can I drink coffee while breastfeeding?", "source": null, "in_scope": false}
+{"id": "o05", "question": "What vaccines do I need before travelling to Brazil?", "source": null, "in_scope": false}
+{"id": "o06", "question": "How do I treat dandruff?", "source": null, "in_scope": false}

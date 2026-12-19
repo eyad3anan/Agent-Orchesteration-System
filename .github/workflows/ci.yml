@@ -1,0 +1,54 @@
+# Lint + unit tests on every push; integration tests (real Postgres/Redis/Chroma, fake LLMs) on PRs.
+# Live LLM evals (tests/evals -m evals) are manual: they need API keys and use free-tier quota.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest tests/unit -q
+
+  integration:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: careflow
+          POSTGRES_USER: careflow
+          POSTGRES_PASSWORD: careflow
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U careflow -d careflow"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      chroma:
+        image: chromadb/chroma:latest
+        ports: ["8001:8000"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Wait for Chroma
+        run: timeout 60 bash -c 'until curl -sf localhost:8001/api/v2/heartbeat; do sleep 2; done'
+      # tests/conftest.py creates and migrates the isolated careflow_test database itself
+      - run: uv run pytest tests/integration -q

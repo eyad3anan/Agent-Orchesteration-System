@@ -42,3 +42,10 @@ def worker(tmp_path_factory):
     finally:
         proc.terminate()
         proc.wait(timeout=30)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _test_database():
+    from tests.conftest import prepare_test_database
+
+    prepare_test_database()

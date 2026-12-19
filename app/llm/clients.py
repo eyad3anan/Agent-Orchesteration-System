@@ -29,6 +29,8 @@ ROUTES: dict[str, list[tuple[str, str]]] = {
     "intake": [("groq", "GROQ_MODEL"), ("gemini", "GEMINI_FAST_MODEL")],
     "scheduling": [("groq", "GROQ_MODEL"), ("gemini", "GEMINI_FAST_MODEL")],
     "escalation": [("gemini", "GEMINI_FAST_MODEL"), ("groq", "GROQ_FAST_MODEL")],
+    # eval only: judges the knowledge agent, so it runs on the other provider first
+    "groundedness_judge": [("groq", "GROQ_FAST_MODEL"), ("gemini", "GEMINI_FAST_MODEL")],
 }
 
 RETRY_DELAYS = (1.0, 2.0)  # two retries on the same provider, then fall back

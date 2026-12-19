@@ -161,4 +161,5 @@ Patient-facing escalation text is **not** LLM-generated. It uses templates from 
 ## Changelog
 | Date | Prompt | Version | Change | Eval result |
 |---|---|---|---|---|
-| 2026-12-19 | all | v1 | Initial | pending |
+| 2026-12-19 | all | v1 | Initial | routing 95.5% (safety 100%), knowledge groundedness 100% / out-of-scope refusal 100% (Phase 8) |
+| 2026-12-19 | groundedness_judge | v1 | Eval-only judge for knowledge answers (runs on Groq first) | n/a |

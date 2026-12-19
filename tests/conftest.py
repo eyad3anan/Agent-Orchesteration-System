@@ -9,6 +9,39 @@ if not (Path(__file__).resolve().parents[1] / ".env").exists():
     os.environ.setdefault("GEMINI_API_KEY", "test-gemini")
     os.environ.setdefault("GROQ_API_KEY", "test-groq")
 
+# Tests never touch the demo data: their own Postgres database and Redis DB 1, on the same servers.
+# Set before anything calls get_settings(); worker subprocesses started by evals inherit it.
+TEST_DB = "careflow_test"
+if "CAREFLOW_TEST_ISOLATED" not in os.environ:
+    from app.config import Settings
+
+    _s = Settings()
+    os.environ["CAREFLOW_MAIN_DATABASE_URL"] = _s.DATABASE_URL
+    os.environ["DATABASE_URL"] = _s.DATABASE_URL.rsplit("/", 1)[0] + "/" + TEST_DB
+    os.environ["REDIS_URL"] = _s.REDIS_URL.rsplit("/", 1)[0] + "/1"
+    os.environ["CAREFLOW_TEST_ISOLATED"] = "1"
+
+
+def prepare_test_database() -> None:
+    """Create careflow_test if missing, migrate it, create the checkpoint tables, seed demo slots."""
+    import psycopg
+    from alembic.config import Config
+
+    from alembic import command
+
+    with psycopg.connect(os.environ["CAREFLOW_MAIN_DATABASE_URL"], autocommit=True) as admin:
+        if not admin.execute("SELECT 1 FROM pg_database WHERE datname = %s", (TEST_DB,)).fetchone():
+            admin.execute(f'CREATE DATABASE "{TEST_DB}"')
+    root = Path(__file__).resolve().parents[1]
+    cfg = Config(str(root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(root / "alembic"))
+    command.upgrade(cfg, "head")
+    from app.memory import seed_slots
+    from app.memory.checkpointer import get_checkpointer
+
+    get_checkpointer().setup()
+    seed_slots.main()
+
 
 @pytest.fixture
 def tools(monkeypatch):

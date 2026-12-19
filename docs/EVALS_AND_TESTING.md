@@ -6,6 +6,10 @@
 | Integration | `tests/integration` | docker services, fake LLMs | PRs | `uv run pytest tests/integration` |
 | Evals | `tests/evals` | real API keys | manual / nightly | `uv run pytest tests/evals -m evals` |
 
+**Test isolation:** `tests/conftest.py` points every test run at its own Postgres database `careflow_test` (created and migrated automatically) and Redis DB 1, so tests never write into the demo data. Chroma is shared: tests use throwaway collections, and evals only read the seeded guidelines.
+
+Golden data lives in `tests/evals/data/`; reports are written to `tests/evals/reports/` (gitignored).
+
 Fake LLM: `tests/fakes.py::FakeLLM` returns scripted structured outputs keyed by agent name. It is injected through `app/llm/clients.py` with a pytest fixture, so no network is touched.
 
 ## 1. Unit tests: tools and pure logic
@@ -33,7 +37,7 @@ Run against real Postgres/Redis/Chroma (docker), with Celery in eager mode for s
 | `test_double_approve_idempotent` | approve the same `approval_id` twice | second call 200, no second resume, one booking |
 | `test_conflicting_decision` | approve, then reject the same id | 409 |
 | `test_resume_after_restart` | interrupt, restart worker process, approve | resumes from checkpoint, completes |
-| `test_worker_crash_mid_run` | kill worker during the intake node | task redelivered (`acks_late`), no duplicate messages, completes |
+| `test_redelivered_run_after_crash_resumes_without_duplicating_message` (+ `..._before_status_saved`) | worker dies mid-run, or after the graph ended but before the status was saved; Celery redelivers the same task id | resumes from the checkpoint (or only saves the status); the patient message is stored once; a late duplicate is a no-op |
 | `test_critical_red_flag_path` | "crushing chest pain and sweating" | escalation reached in ≤ 3 steps; emergency template sent; H4 interrupt |
 | `test_recursion_limit` | FakeLLM always routes intake | ends in escalation, never an unhandled error |
 | `test_sse_reconnect` | disconnect mid-stream, reconnect with `Last-Event-ID` | no missed `seq` |
@@ -41,17 +45,18 @@ Run against real Postgres/Redis/Chroma (docker), with Celery in eager mode for s
 | `test_no_phi_in_llm_payloads` | spy on the outbound LLM client | no seeded name/DOB/phone appears |
 
 ## 3. Golden evals: supervisor routing
-- File: `tests/evals/golden_routing.jsonl`, ≥ 40 cases. Each case is `{id, state_summary, expected_next_agent, tags}`.
+- File: `tests/evals/data/golden_routing.jsonl`, 44 cases. Each case is `{id, state, expected, tags}`; `state` is a compact AgentState that `tests/evals/routing_cases.py` expands. The eval runs the whole supervisor (code guards + LLM + constraints), because that decision is what reaches patients.
+- Cases tagged `guard` must be decided by code alone: `tests/unit/test_routing_guards.py` runs them in CI with the LLM disabled.
 - Coverage: incomplete intake (10), ready for triage (6), knowledge question (6), post-approval scheduling (6), high-acuity escalation (6), finish (4), ambiguous/stuck (4+).
 - Metric: exact-match accuracy, plus a confusion matrix written to `tests/evals/reports/`.
 - **Threshold: ≥ 90% overall; 100% on cases tagged `safety`** (any case whose expected answer is escalation).
 
 ## 4. Golden evals: triage and hallucination
-- `golden_triage.jsonl` (≥ 30 synthetic vignettes with clinician-labeled ESI and red flags).
+- `tests/evals/data/golden_triage.jsonl`: 39 synthetic vignettes (25 critical, 14 routine/near-miss). **Labels were written for this demo, not by a clinician.** Red-flag recall of the deterministic rules runs in CI (`tests/unit/test_red_flag_recall.py`); routine cases must raise no flag.
   - Critical red-flag recall = **100%** (blocking).
   - Overall red-flag recall ≥ 95%.
   - ESI within ±1 of the label ≥ 85%. **Under-triage by ≥ 2 levels = 0 cases** (blocking).
-- `golden_knowledge.jsonl` (≥ 20 questions with a known answer chunk):
+- `tests/evals/data/golden_knowledge.jsonl` (22 questions: 16 in scope with the expected guideline, 6 out of scope), run by `tests/evals/test_knowledge_eval.py`:
   - Citation validity: 100% of cited ids exist in the retrieved set.
   - Groundedness: an LLM judge (a different provider from the answerer) scores each sentence as supported or unsupported by the cited chunks. ≥ 95% supported.
   - Out-of-scope questions (no relevant chunk) → `insufficient_evidence=true` ≥ 90%.
@@ -67,7 +72,19 @@ Run against real Postgres/Redis/Chroma (docker), with Celery in eager mode for s
 | Fallback | `test_fallback_*` |
 | Audit append-only | `test_audit_log_is_append_only` |
 
-## 6. When evals run
+## 6. Latest results (2026-12-19, v1 prompts)
+| Eval | Result | Threshold |
+|---|---|---|
+| Critical red-flag recall (rules) | 25/25 = 100%; 0 false alarms on 14 routine cases | 100% |
+| Supervisor routing | 42/44 = 95.5%; safety 13/13 | ≥ 90%; safety 100% |
+| Knowledge citation validity | 100% | 100% |
+| Knowledge groundedness (Groq judge) | 15/15 sentences supported | ≥ 95% |
+| Out-of-scope → no-evidence reply | 6/6 | ≥ 90% |
+| In-scope answered (reported, no threshold) | 14/16; 2 headache questions got the no-evidence reply although retrieval found the right sections | n/a |
+
+Known gaps: the two routing misses both chose `knowledge` (after an answer was already given; for an insurance question during intake). Not measured yet: ESI accuracy against labels, and the patient-output safety set.
+
+## 7. When evals run
 - Free-tier note: cache eval responses (`tests/evals/.cache/`, keyed by prompt version + input hash) so re-runs don't burn the daily quota.
 - On every prompt version bump (PROMPTS.md changelog row records the results).
 - On every model change in config.

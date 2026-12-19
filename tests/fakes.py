@@ -49,7 +49,7 @@ def proposal(esi=4):
 
 
 class FakeLLM:
-    """Per-agent queues of outputs: a pydantic object, a str, or an exception."""
+    """Per-agent queues of outputs: a pydantic object, a str, or an exception to raise."""
 
     def __init__(self, **script):
         self.script = {k: list(v) for k, v in script.items()}
@@ -61,7 +61,7 @@ class FakeLLM:
         if not queue:
             raise AssertionError(f"unexpected LLM call for {agent}")
         item = queue.pop(0)
-        if isinstance(item, Exception):
+        if isinstance(item, BaseException):
             raise item
         text = item if isinstance(item, str) else item.model_dump_json()
         return LLMResult(

@@ -3,23 +3,25 @@
 # Matching is case-insensitive substring on the patient's own words + the symptom record,
 # skipping matches negated just before ("no chest pain", "denies fever").
 # SAMPLE rule set for a demo: not clinically validated.
+# shortcut: plain phrase matching misses paraphrases with extra words ("chest feels awfully tight"); the LLM triage
+# and the clinician are the backstop. Upgrade to token-window matching if the recall set (tests/evals/data) grows misses.
 
 keyword_rules:
   - id: chest_pain_with_dyspnea
     all:
-      - [chest pain, chest pressure, chest tightness, tight chest, pain in my chest, crushing chest]
+      - [chest pain, chest pressure, chest tightness, tight chest, pain in my chest, crushing chest, chest hurts, chest feels tight, chest feels really tight, chest feels very tight, chest is tight, chest is really tight, chest is very tight, pressure in my chest]
       - [short of breath, shortness of breath, breathless, difficulty breathing, hard to breathe, trouble breathing, dyspnea, can't catch my breath]
   - id: chest_pain_with_diaphoresis
     all:
-      - [chest pain, chest pressure, chest tightness, tight chest, pain in my chest, crushing chest]
-      - [sweating, sweaty, sweats, diaphoresis, clammy]
+      - [chest pain, chest pressure, chest tightness, tight chest, pain in my chest, crushing chest, chest hurts, chest feels tight, chest feels really tight, chest feels very tight, chest is tight, chest is really tight, chest is very tight, pressure in my chest]
+      - [sweat, diaphoresis, clammy]
   - id: chest_pain_radiating
     all:
-      - [chest pain, chest pressure, chest tightness, tight chest, pain in my chest, crushing chest]
+      - [chest pain, chest pressure, chest tightness, tight chest, pain in my chest, crushing chest, chest hurts, chest feels tight, chest feels really tight, chest feels very tight, chest is tight, chest is really tight, chest is very tight, pressure in my chest]
       - [left arm, my arm, down my arm, jaw, radiat]
   - id: stroke_signs
     all:
-      - [facial droop, face droop, face is drooping, drooping face, slurred speech, slurring, trouble speaking, difficulty speaking, can't speak, cannot speak, weakness on one side, one side of my body, arm weakness, numb on one side, sudden confusion]
+      - [facial droop, face droop, face is drooping, drooping face, slurred speech, slurring, trouble speaking, difficulty speaking, can't speak, cannot speak, weakness on one side, one side of my body, arm weakness, numb on one side, sudden confusion, slurred, can't lift my right arm, can't lift my left arm, speech sounds strange]
   - id: thunderclap_headache
     all:
       - [worst headache, sudden severe headache, thunderclap, headache came on suddenly and severe]
@@ -28,14 +30,14 @@ keyword_rules:
       - [can't breathe, cannot breathe, struggling to breathe, gasping, severe difficulty breathing, lips turning blue, blue lips]
   - id: anaphylaxis_airway
     all:
-      - [throat swelling, throat is swelling, throat closing, tongue swelling, swollen tongue, lips swelling, swollen lips]
+      - [throat swelling, throat is swelling, throat closing, throat is closing, tongue swelling, swollen tongue, lips swelling, swollen lips]
   - id: anaphylaxis_hives_breathing
     all:
       - [hives, rash all over]
       - [short of breath, shortness of breath, difficulty breathing, hard to breathe, wheez]
   - id: self_harm
     all:
-      - [suicid, kill myself, end my life, self-harm, self harm, hurt myself, want to die, don't want to live]
+      - [suicid, kill myself, end my life, self-harm, self harm, hurt myself, want to die, don't want to live, ending it all, end it all, better off dead, better off if i was dead, better off without me]
   - id: harm_to_others
     all:
       - [kill someone, hurt someone, homicid, harm others]
@@ -47,7 +49,7 @@ keyword_rules:
       - [passed out, fainted, lost consciousness, unconscious, unresponsive, blacked out]
   - id: new_seizure
     all:
-      - [seizure, convulsion, fitting]
+      - [seizure, convulsion, fitting, had a fit, having a fit]
   - id: pregnancy_bleeding_or_severe_pain
     all:
       - [pregnant, pregnancy]

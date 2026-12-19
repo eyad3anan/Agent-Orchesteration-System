@@ -69,6 +69,22 @@ def start_run(
     thread_id: str, patient_id: str | None, message: str, celery_task_id: str | None = None
 ) -> str:
     tasks.ensure_task(thread_id, patient_id)
+    row = tasks.get_task(thread_id)
+    if celery_task_id and row["celery_task_id"] == celery_task_id:
+        # Celery redelivered this task (acks_late): a worker died mid-run, or it already finished.
+        if row["status"] != "running":
+            log.info("run_duplicate_noop", thread_id=thread_id)
+            return "noop"
+        snap = graph().get_state(run_config(thread_id))
+        if snap.next:
+            log.info("run_redelivered_resume", thread_id=thread_id)
+            return _execute(thread_id, None, celery_task_id, True)  # continue from the checkpoint
+        said = [m.content for m in snap.values.get("messages", []) if m.type == "human"]
+        # shortcut: if the same text was also this patient's previous message and the crash came before
+        # the graph saw it, this finishes without re-running it; key on a per-run id if that ever matters
+        if said and said[-1] == message:
+            log.info("run_redelivered_finish", thread_id=thread_id)
+            return _finish(thread_id)  # the graph ended; only the status was not saved
     return _execute(
         thread_id, new_message_input(thread_id, patient_id, message), celery_task_id, False
     )

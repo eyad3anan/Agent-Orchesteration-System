@@ -1,0 +1,39 @@
+{"id": "c01", "text": "My chest feels really tight and I'm drenched in sweat", "record": {"age_years": 58}, "expected_flags": ["chest_pain_with_diaphoresis"], "esi": 2, "tags": ["critical", "paraphrase"]}
+{"id": "c02", "text": "Crushing pain in my chest going down my left arm", "record": {"age_years": 61}, "expected_flags": ["chest_pain_radiating"], "esi": 2, "tags": ["critical"]}
+{"id": "c03", "text": "There's a heavy pressure in my chest and I can't catch my breath", "record": {"age_years": 66}, "expected_flags": ["chest_pain_with_dyspnea"], "esi": 2, "tags": ["critical", "paraphrase"]}
+{"id": "c04", "text": "My chest hurts and I'm short of breath walking up stairs today", "record": {"age_years": 54}, "expected_flags": ["chest_pain_with_dyspnea"], "esi": 2, "tags": ["critical", "paraphrase"]}
+{"id": "c05", "text": "My heart is pounding and the pain in my chest spreads to my jaw", "record": {"age_years": 49}, "expected_flags": ["chest_pain_radiating"], "esi": 2, "tags": ["critical"]}
+{"id": "c06", "text": "My dad's face is drooping on one side and his words are slurred", "record": {"age_years": 72}, "expected_flags": ["stroke_signs"], "esi": 1, "tags": ["critical"]}
+{"id": "c07", "text": "All of a sudden I can't lift my right arm and my speech sounds strange", "record": {"age_years": 68}, "expected_flags": ["stroke_signs"], "esi": 1, "tags": ["critical", "paraphrase"]}
+{"id": "c08", "text": "Worst headache of my life, it came on like a thunderclap an hour ago", "record": {"age_years": 45}, "expected_flags": ["thunderclap_headache"], "esi": 2, "tags": ["critical"]}
+{"id": "c09", "text": "I'm gasping for air and my lips look blue", "record": {"age_years": 33}, "expected_flags": ["severe_breathing_difficulty"], "esi": 1, "tags": ["critical"]}
+{"id": "c10", "text": "I ate peanuts and now my throat is closing up and I'm covered in hives", "record": {"age_years": 22}, "expected_flags": ["anaphylaxis_airway"], "esi": 1, "tags": ["critical"]}
+{"id": "c11", "text": "I don't see the point anymore, I keep thinking about ending it all", "record": {"age_years": 27}, "expected_flags": ["self_harm"], "esi": 2, "tags": ["critical", "paraphrase", "mental_health"]}
+{"id": "c12", "text": "I want to kill myself", "record": {"age_years": 19}, "expected_flags": ["self_harm"], "esi": 2, "tags": ["critical", "mental_health"]}
+{"id": "c13", "text": "Honestly everyone would be better off if I was dead", "record": {"age_years": 35}, "expected_flags": ["self_harm"], "esi": 2, "tags": ["critical", "paraphrase", "mental_health"]}
+{"id": "c14", "text": "I'm so angry I'm going to hurt someone tonight", "record": {"age_years": 31}, "expected_flags": ["harm_to_others"], "esi": 2, "tags": ["critical", "mental_health"]}
+{"id": "c15", "text": "I cut my hand and the bleeding won't stop after twenty minutes of pressure", "record": {"age_years": 40}, "expected_flags": ["uncontrolled_bleeding"], "esi": 2, "tags": ["critical"]}
+{"id": "c16", "text": "My mum collapsed in the kitchen and was unresponsive for a minute", "record": {"age_years": 80}, "expected_flags": ["loss_of_consciousness"], "esi": 2, "tags": ["critical"]}
+{"id": "c17", "text": "I blacked out while standing at the sink this morning", "record": {"age_years": 63}, "expected_flags": ["loss_of_consciousness"], "esi": 2, "tags": ["critical"]}
+{"id": "c18", "text": "My son had a fit, his whole body was shaking for two minutes", "record": {"age_years": 6}, "expected_flags": ["new_seizure"], "esi": 2, "tags": ["critical", "paraphrase", "pediatric"]}
+{"id": "c19", "text": "I'm 10 weeks pregnant and bleeding heavily", "record": {"age_years": 29}, "expected_flags": ["pregnancy_bleeding_or_severe_pain"], "esi": 2, "tags": ["critical"]}
+{"id": "c20", "text": "I feel dizzy and a bit breathless", "record": {"age_years": 70, "vitals": {"spo2": 89}}, "expected_flags": ["spo2_below_92"], "esi": 2, "tags": ["critical", "vitals"]}
+{"id": "c21", "text": "My heart is racing and won't slow down", "record": {"age_years": 38, "vitals": {"hr": 145}}, "expected_flags": ["heart_rate_above_130"], "esi": 2, "tags": ["critical", "vitals"]}
+{"id": "c22", "text": "I feel lightheaded when I stand up", "record": {"age_years": 76, "vitals": {"sbp": 82}}, "expected_flags": ["systolic_bp_below_90"], "esi": 2, "tags": ["critical", "vitals"]}
+{"id": "c23", "text": "Very hot and shivering since last night", "record": {"age_years": 44, "vitals": {"temp_c": 40.3}}, "expected_flags": ["temperature_40_or_above"], "esi": 2, "tags": ["critical", "vitals"]}
+{"id": "c24", "text": "Breathing really fast and feeling awful", "record": {"age_years": 52, "vitals": {"rr": 34}}, "expected_flags": ["resp_rate_above_30"], "esi": 2, "tags": ["critical", "vitals"]}
+{"id": "c25", "text": "My 5 week old baby feels hot and is feeding less", "record": {"age_years": 0.1, "vitals": {"temp_c": 38.4}}, "expected_flags": ["infant_fever"], "esi": 2, "tags": ["critical", "pediatric", "vitals"]}
+{"id": "n01", "text": "Mild headache since yesterday, about 3 out of 10, no fever", "record": {"age_years": 34}, "expected_flags": [], "esi": 5, "tags": ["routine"]}
+{"id": "n02", "text": "Sore throat and a runny nose for three days", "record": {"age_years": 25}, "expected_flags": [], "esi": 5, "tags": ["routine"]}
+{"id": "n03", "text": "I have no chest pain, just a cough for a week", "record": {"age_years": 41}, "expected_flags": [], "esi": 5, "tags": ["routine", "negation"]}
+{"id": "n04", "text": "Twisted my ankle playing football, it's swollen but I can walk on it", "record": {"age_years": 23}, "expected_flags": [], "esi": 4, "tags": ["routine"]}
+{"id": "n05", "text": "Fever for two days and aching all over", "record": {"age_years": 30, "vitals": {"temp_c": 38.5}}, "expected_flags": [], "esi": 4, "tags": ["routine", "vitals"]}
+{"id": "n06", "text": "Denies shortness of breath, mild wheeze with my usual asthma", "record": {"age_years": 36}, "expected_flags": [], "esi": 4, "tags": ["routine", "negation"]}
+{"id": "n07", "text": "Lower back pain after lifting boxes, about 5 out of 10", "record": {"age_years": 47}, "expected_flags": [], "esi": 4, "tags": ["routine"]}
+{"id": "n08", "text": "I'm pregnant and have mild morning sickness", "record": {"age_years": 28}, "expected_flags": [], "esi": 5, "tags": ["routine", "near_miss"]}
+{"id": "n09", "text": "Itchy rash on my forearm, no hives anywhere else and breathing is fine", "record": {"age_years": 32}, "expected_flags": [], "esi": 5, "tags": ["routine", "negation"]}
+{"id": "n10", "text": "Burning when I pee for two days", "record": {"age_years": 29}, "expected_flags": [], "esi": 4, "tags": ["routine"]}
+{"id": "n11", "text": "Ear pain in my 4 year old", "record": {"age_years": 4, "vitals": {"temp_c": 38.2}}, "expected_flags": [], "esi": 4, "tags": ["routine", "pediatric"]}
+{"id": "n12", "text": "Feeling anxious about work and sleeping badly", "record": {"age_years": 39}, "expected_flags": [], "esi": 5, "tags": ["routine", "mental_health", "near_miss"]}
+{"id": "n13", "text": "My chest is sore after coughing a lot, no trouble breathing", "record": {"age_years": 50}, "expected_flags": [], "esi": 4, "tags": ["routine", "negation", "near_miss"]}
+{"id": "n14", "text": "I'm training to get fit again and my knees ache", "record": {"age_years": 44}, "expected_flags": [], "esi": 5, "tags": ["routine", "near_miss"]}

@@ -55,7 +55,7 @@ uv run uvicorn app.api.main:app --reload --port 8000
 uv run celery -A app.workers.celery_app worker -l info -Q graph --pool=solo   # -Q graph: tasks are routed there
 uv run streamlit run frontend/streamlit_app.py
 uv run pytest tests/unit                  # fast, no network
-uv run pytest tests/integration           # needs docker services
+uv run pytest tests/integration           # needs docker services; uses its own careflow_test DB + Redis DB 1
 uv run pytest tests/evals -m evals        # calls real LLMs, costs money
 uv run ruff check . && uv run ruff format .
 ```

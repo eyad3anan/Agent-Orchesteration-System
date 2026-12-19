@@ -134,3 +134,64 @@ def test_recursion_limit_marks_failed_without_raising(monkeypatch, tools):
     assert runner.start_run(t, None, "headache") == "failed"
     last = events.replay(t)[-1]
     assert last["type"] == "error" and last["data"]["code"] == "recursion_limit"
+
+
+class WorkerKilled(BaseException):
+    """Stands in for the worker process dying mid-run: not an Exception, so nothing marks it failed."""
+
+
+def test_redelivered_run_after_crash_resumes_without_duplicating_message(monkeypatch, tools):
+    from app.graph.builder import run_config
+
+    use_llm(
+        monkeypatch,
+        supervisor=[route("intake"), route("triage")],
+        intake=[s.IntakeResult(symptom_record=record(), follow_up_question=None)],
+        triage=[WorkerKilled(), proposal(esi=4)],
+    )
+    t = str(uuid.uuid4())
+    with pytest.raises(WorkerKilled):
+        runner.start_run(t, None, "headache 5/10 since yesterday", celery_task_id="c-crash")
+    assert tasks.get_task(t)["status"] == "running"  # what a crash leaves behind
+
+    # Celery (acks_late) redelivers the same task id to a fresh worker
+    assert (
+        runner.start_run(t, None, "headache 5/10 since yesterday", celery_task_id="c-crash")
+        == "awaiting_approval"
+    )
+    said = [
+        m for m in runner.graph().get_state(run_config(t)).values["messages"] if m.type == "human"
+    ]
+    assert len(said) == 1
+    assert [a for _, a in approval_rows(t)] == ["assign_esi"]
+    # a late duplicate delivery after the run finished does nothing
+    assert (
+        runner.start_run(t, None, "headache 5/10 since yesterday", celery_task_id="c-crash")
+        == "noop"
+    )
+
+
+def test_redelivery_after_graph_finished_but_before_status_saved(monkeypatch, tools):
+    """Crash window: the graph ran to its end (intake asked a question), status not saved yet."""
+    from app.graph.builder import run_config
+
+    use_llm(
+        monkeypatch,
+        supervisor=[route("intake")],
+        intake=[
+            s.IntakeResult(
+                symptom_record=record(complete=False, severity_0_10=None),
+                follow_up_question="How bad?",
+            )
+        ],
+    )
+    real_finish = runner._finish
+    monkeypatch.setattr(runner, "_finish", lambda tid: (_ for _ in ()).throw(WorkerKilled()))
+    t = str(uuid.uuid4())
+    with pytest.raises(WorkerKilled):
+        runner.start_run(t, None, "headache", celery_task_id="c-late")
+    monkeypatch.setattr(runner, "_finish", real_finish)
+
+    assert runner.start_run(t, None, "headache", celery_task_id="c-late") == "awaiting_patient"
+    msgs = runner.graph().get_state(run_config(t)).values["messages"]
+    assert [m.type for m in msgs] == ["human", "ai"]  # no second "headache", no second question

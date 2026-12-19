@@ -76,13 +76,13 @@ Work top to bottom. Each phase ends with a check that must pass before you start
 **Check:** a manual demo of the full flow in the browser. → done with Playwright against the real API, worker and LLMs: emergency (banner → acknowledge → `escalated`) and routine (follow-up question → ESI edited 4→5 → booking approved → patient page updated itself). `GET /tasks/{id}/history` was added here. Page logic is unit-tested with Streamlit `AppTest` (`tests/unit/test_frontend_pages.py`).
 
 ## Phase 8: Testing and evals
-- [ ] Golden routing set (≥40 cases) and a routing-accuracy script
-- [ ] Red-flag recall set (must reach 100% on the critical set)
-- [ ] Groundedness check: knowledge answers cite retrieved chunk ids
-- [ ] HITL integration tests: pause, resume, reject, edit, double-approve, worker crash mid-run
-- [ ] CI workflow: lint + unit on every push; integration on PRs
+- [x] Golden routing set (≥40 cases) and a routing-accuracy script
+- [x] Red-flag recall set (must reach 100% on the critical set)
+- [x] Groundedness check: knowledge answers cite retrieved chunk ids
+- [x] HITL integration tests: pause, resume, reject, edit, double-approve, worker crash mid-run
+- [x] CI workflow: lint + unit on every push; integration on PRs
 
-**Check:** the thresholds in EVALS_AND_TESTING.md are met.
+**Check:** the thresholds in EVALS_AND_TESTING.md are met. → met (see EVALS_AND_TESTING.md §6). Not done: ESI-accuracy and patient-output safety sets; the CI workflow is written but has not run on GitHub (no remote yet).
 
 ## Phase 9: Production hardening
 - [ ] Production compose file, secrets handling, and resource limits (DEPLOYMENT.md)
