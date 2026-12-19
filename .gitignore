@@ -1,0 +1,10 @@
+.env
+.env.prod
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+chroma_data/
+tests/evals/.cache/
+tests/evals/reports/

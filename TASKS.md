@@ -1,0 +1,89 @@
+# TASKS.md: Phased build checklist
+
+Work top to bottom. Each phase ends with a check that must pass before you start the next one. Tick items as you finish them (`- [x]`).
+
+## Phase 0: Docs and scaffolding
+- [x] Write README, CLAUDE.md, TASKS.md, docs/*
+- [x] `git init`, `.gitignore` (include `.env`, `chroma_data/`, `__pycache__/`)
+- [x] `uv init`; add dependencies (see CLAUDE.md stack). Presidio is deferred to Phase 3.
+- [x] Create the folder skeleton from CLAUDE.md
+- [x] `app/config.py` with pydantic-settings; `.env.example`
+- [x] ruff + pytest config in `pyproject.toml`
+
+**Check:** `uv run pytest` runs (0 tests) and `uv run ruff check .` is clean.
+
+## Phase 1: Infrastructure
+- [ ] `docker-compose.yml`: postgres:16, redis:7 (AOF on), chromadb, each with a healthcheck
+- [ ] Named volumes for postgres, redis, and chroma
+- [ ] `Dockerfile` for api, worker, and frontend (one image, different commands)
+
+**Check:** `docker compose up -d` shows all services healthy.
+
+## Phase 2: Memory layer
+- [ ] SQLAlchemy models: `tasks`, `approvals`, `audit_log`, `patients` (see MEMORY_SCHEMA.md)
+- [ ] Alembic initial migration
+- [ ] `app/memory/checkpointer.py`: `PostgresSaver` from a connection pool; `setup.py` calls `.setup()`
+- [ ] `app/memory/vector_store.py`: Chroma client, `clinical_guidelines` + `patient_memory` collections
+- [ ] Chunking + embedding + metadata tagging; `expires_at` filter and a purge job
+- [ ] `seed_knowledge.py` with sample (public, non-proprietary) guideline text
+- [ ] Unit tests for chunking and metadata; integration test for upsert/query/expire
+
+**Check:** a checkpoint can be written and read back by `thread_id`, and a Chroma query returns seeded chunks.
+
+## Phase 3: LLM and safety layer
+- [ ] `app/safety/redaction.py`: PHI redaction (names, DOB, MRN, phone, email, address, SSN) with a reversible token map
+- [ ] `app/llm/clients.py`: `chat(provider, model, messages, schema=None)` with redaction, retries, timeout, provider fallback (Gemini ↔ Groq), and a client-side rate limiter for the free tiers
+- [ ] `load_prompt(agent, version)`
+- [ ] Unit tests: redaction cases, fallback on 5xx or timeout
+
+**Check:** no direct `google.genai`/`groq` imports outside `app/llm/` (grep test).
+
+## Phase 4: LangGraph
+- [ ] `app/graph/state.py`: `AgentState` exactly as in ARCHITECTURE.md
+- [ ] Tools: `check_red_flags`, `lookup_guideline`, `recall_patient_history`, `find_available_slots`, `book_appointment`, `send_patient_message`
+- [ ] Nodes: supervisor (structured routing), intake, triage, knowledge, scheduling, escalation
+- [ ] HITL `interrupt()` in triage (ESI assignment), scheduling (booking), escalation, and the message step
+- [ ] Recursion limit plus a per-agent visit cap that routes to escalation
+- [ ] `build_graph(checkpointer)`
+- [ ] Unit tests with fake LLMs for routing, interrupts, and the loop cap
+
+**Check:** a script runs a case end to end, pauses at triage approval, resumes, and reaches FINISH.
+
+## Phase 5: Celery + Redis
+- [ ] `celery_app.py` (broker and backend on Redis, `acks_late`, `task_reject_on_worker_lost`)
+- [ ] `run_graph(thread_id, input)` and `resume_graph(thread_id, decision)`; publish events to `events:{thread_id}`
+- [ ] Update `tasks.status` (queued → running → awaiting_approval → completed/failed)
+- [ ] Idempotency: resuming twice with the same `approval_id` is a no-op
+
+**Check:** an integration test enqueues a task, receives events, approves, and the task completes.
+
+## Phase 6: FastAPI
+- [ ] `POST /tasks`, `GET /tasks/{thread_id}`, `GET /tasks/{thread_id}/stream` (SSE), `POST /tasks/{thread_id}/approve`, `GET /approvals/pending`, `GET /health`
+- [ ] Request/response schemas exactly as in API_AND_EVENTS.md
+- [ ] API-key auth header for the clinician endpoints
+- [ ] Tests with httpx `AsyncClient`
+
+**Check:** the OpenAPI docs match API_AND_EVENTS.md.
+
+## Phase 7: Frontend
+- [ ] Patient intake chat page (streams events)
+- [ ] Clinician approval queue page: proposal, evidence, and citations; approve/edit/reject
+- [ ] Thread history viewer (reads checkpoints)
+- [ ] Red-flag banner when the escalation node fires
+
+**Check:** a manual demo of the full flow in the browser.
+
+## Phase 8: Testing and evals
+- [ ] Golden routing set (≥40 cases) and a routing-accuracy script
+- [ ] Red-flag recall set (must reach 100% on the critical set)
+- [ ] Groundedness check: knowledge answers cite retrieved chunk ids
+- [ ] HITL integration tests: pause, resume, reject, edit, double-approve, worker crash mid-run
+- [ ] CI workflow: lint + unit on every push; integration on PRs
+
+**Check:** the thresholds in EVALS_AND_TESTING.md are met.
+
+## Phase 9: Production hardening
+- [ ] Production compose file, secrets handling, and resource limits (DEPLOYMENT.md)
+- [ ] Structured logs, `/health` deep checks, Flower for Celery
+- [ ] Orphaned-thread sweeper (periodic Celery beat task)
+- [ ] Runbook dry-run
