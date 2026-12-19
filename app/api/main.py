@@ -171,7 +171,6 @@ def get_task(thread_id: uuid.UUID, _: AnyKey) -> TaskView:
     pending = tasks.list_pending(thread_id=t, limit=1)
     checkpoint = get_checkpointer().get_tuple({"configurable": {"thread_id": t}})
     raw = checkpoint.checkpoint["channel_values"].get("messages", []) if checkpoint else []
-    roles = {HumanMessage: "user", AIMessage: "assistant"}
     return TaskView(
         thread_id=t,
         patient_id=row["patient_id"],
@@ -181,7 +180,7 @@ def get_task(thread_id: uuid.UUID, _: AnyKey) -> TaskView:
         pending_approval=PendingRef(**{k: pending[0][k] for k in ("approval_id", "action")})
         if pending
         else None,
-        messages=[Message(role=roles[type(m)], content=m.content) for m in raw if type(m) in roles],
+        messages=[Message(**m) for m in _jsonable("messages", raw, [])],
     )
 
 
@@ -252,6 +251,42 @@ def pending_approvals(
     limit: int = Query(50, ge=1, le=500),
 ) -> list[dict]:
     return tasks.list_pending(action=action, limit=limit)
+
+
+def _jsonable(key: str, value, previous):
+    """Messages become {role, content}, and only the ones added since the previous checkpoint."""
+    if key != "messages":
+        return value
+    roles = {HumanMessage: "user", AIMessage: "assistant"}
+    new = value[len(previous or []) :]
+    return [{"role": roles[type(m)], "content": m.content} for m in new if type(m) in roles]
+
+
+@app.get("/tasks/{thread_id}/history", responses=errors(403, 404))
+def history(thread_id: uuid.UUID, _: ClinicianKey) -> list[dict]:
+    """Checkpoint timeline, oldest first: the node that runs next and the fields that changed."""
+    _task_or_404(thread_id)
+    saved = get_checkpointer().list({"configurable": {"thread_id": str(thread_id)}}, limit=500)
+    out, prev = [], {}
+    for cp in reversed(list(saved)):
+        channels = cp.checkpoint["channel_values"]
+        values = {k: v for k, v in channels.items() if not k.startswith("branch:")}
+        out.append(
+            {
+                "checkpoint_id": cp.config["configurable"]["checkpoint_id"],
+                "step": cp.metadata.get("step"),
+                "next_node": next(
+                    (k.removeprefix("branch:to:") for k in channels if k.startswith("branch:to:")),
+                    None,
+                ),
+                "ts": cp.checkpoint["ts"],
+                "state_diff": {
+                    k: _jsonable(k, v, prev.get(k)) for k, v in values.items() if prev.get(k) != v
+                },
+            }
+        )
+        prev = values
+    return out
 
 
 # --- health -------------------------------------------------------------------------------

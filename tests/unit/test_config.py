@@ -32,3 +32,13 @@ def test_redaction_off_allowed_only_locally():
 def test_prod_rejects_dev_api_keys():
     with pytest.raises(ValidationError):
         make(ENV="prod")
+
+
+def test_frontend_settings_need_no_llm_keys(monkeypatch):
+    from app.config import FrontendSettings
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setenv("API_URL", "http://api:8000")
+    s = FrontendSettings(_env_file=None)
+    assert s.API_URL == "http://api:8000" and s.PATIENT_API_KEY.get_secret_value()

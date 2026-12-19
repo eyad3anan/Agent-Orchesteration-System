@@ -127,7 +127,7 @@ def list_pending(
 ) -> list[dict]:
     """Undecided approval cards: critical, then high (ESI 1-2), then normal; oldest first."""
     rank = case({"critical": 0, "high": 1}, value=Approval.priority, else_=2)
-    q = select(Approval.card, Approval.created_at).where(
+    q = select(Approval.card, Approval.created_at, Approval.thread_id).where(
         Approval.decision.is_(None), Approval.card.is_not(None)
     )
     if action:
@@ -136,4 +136,4 @@ def list_pending(
         q = q.where(Approval.thread_id == thread_id)
     with get_engine().connect() as conn:
         rows = conn.execute(q.order_by(rank, Approval.created_at).limit(limit)).all()
-    return [card | {"created_at": created_at.isoformat()} for card, created_at in rows]
+    return [card | {"created_at": at.isoformat(), "thread_id": str(tid)} for card, at, tid in rows]

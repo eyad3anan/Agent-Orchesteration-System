@@ -301,6 +301,33 @@ def test_openapi_documents_every_status_the_contract_promises():
         },
         ("get", "/approvals/pending"): {"200", "401", "403", "422"},
         ("get", "/health"): {"200", "503"},
+        ("get", "/tasks/{thread_id}/history"): {"200", "401", "403", "404", "422"},
     }
     assert {(m, p): set(paths[p][m]["responses"]) for m, p in expected} == expected
     assert "ErrorBody" in main.app.openapi()["components"]["schemas"]
+
+
+# --- history -------------------------------------------------------------------------------
+
+
+async def test_history_is_a_timeline_of_changes(client, monkeypatch, tools):
+    t, _ = paused_thread(monkeypatch)
+    r = await client.get(f"/tasks/{t}/history", headers=CLINICIAN)
+    assert r.status_code == 200
+    steps = r.json()
+    assert [s["step"] for s in steps] == sorted(s["step"] for s in steps)  # oldest first
+    assert {"checkpoint_id", "step", "next_node", "ts", "state_diff"} <= set(steps[0])
+    nodes = [s["next_node"] for s in steps]
+    assert nodes.index("intake") < nodes.index("triage") < nodes.index("human_review")
+    first_user = next(s for s in steps if "messages" in s["state_diff"])["state_diff"]["messages"]
+    assert first_user == [{"role": "user", "content": "headache 5/10 since yesterday"}]
+    triage_done = next(s for s in steps if "triage" in s["state_diff"])
+    assert triage_done["state_diff"]["triage"]["esi_level"] == 4
+    assert not any(k.startswith("branch:") for s in steps for k in s["state_diff"])
+
+
+async def test_history_is_clinician_only_and_404s(client):
+    assert (await client.get(f"/tasks/{uuid.uuid4()}/history", headers=PATIENT)).status_code == 403
+    assert (
+        await client.get(f"/tasks/{uuid.uuid4()}/history", headers=CLINICIAN)
+    ).status_code == 404

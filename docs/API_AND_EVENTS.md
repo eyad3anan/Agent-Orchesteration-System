@@ -82,10 +82,16 @@ Request:
 Response `202`: `{ "thread_id": "...", "approval_id": "ap_1", "status": "queued" }` (`200` with the same shape and the thread's current status for a duplicate).
 
 ## GET /approvals/pending 🔒
-Query: `?action=assign_esi&limit=50` (`limit` 1–500). Returns an array of approval cards (same shape as the `approval_required` event `data`, plus `created_at`): `critical` (emergency escalations) first, then `high` (ESI 1–2), then the rest, oldest first within each.
+Query: `?action=assign_esi&limit=50` (`limit` 1–500). Returns an array of approval cards (same shape as the `approval_required` event `data`, plus `created_at` and `thread_id`): `critical` (emergency escalations) first, then `high` (ESI 1–2), then the rest, oldest first within each.
 
 ## GET /tasks/{thread_id}/history 🔒
-**Not implemented yet** (Phase 7, with the history viewer). Checkpoint list: `[{ "checkpoint_id", "node", "ts", "state_diff" }]`.
+Checkpoint timeline, oldest first (up to 500):
+```json
+[{ "checkpoint_id": "...", "step": 3, "next_node": "triage", "ts": "...", "state_diff": { "symptom_record": {...} } }]
+```
+- `next_node`: the node that runs from this checkpoint (`null` when the run ended or paused there; step `-1` is the input checkpoint).
+- `state_diff`: only the fields that changed since the previous checkpoint. `messages` lists only the new messages, as `{role, content}`.
+- Contains patient data: clinician key only. `404` for an unknown thread.
 
 ## GET /health
 `{ "status": "ok", "postgres": "ok", "redis": "ok", "chroma": "ok", "workers": 2 }`. Returns 503 if any dependency is down.

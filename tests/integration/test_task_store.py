@@ -134,3 +134,4 @@ def test_pending_queue_orders_by_priority_then_age_and_filters():
     only = tasks.list_pending(action="emergency_escalation", limit=500)
     assert {c["action"] for c in only} == {"emergency_escalation"}
     assert "created_at" in only[0]
+    assert {c["thread_id"] for c in tasks.list_pending(thread_id=t, limit=10)} == {t}

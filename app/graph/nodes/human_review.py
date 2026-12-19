@@ -36,6 +36,15 @@ def validate_decision(raw: dict, pending: dict) -> dict:
     return {**raw, "edited_payload": edited if decision == "edited" else None}
 
 
+def booking_message(slot: dict) -> str:
+    when = (
+        datetime.fromisoformat(slot["start"]).astimezone(UTC).strftime("%a %d %b %Y, %H:%M UTC")
+        if slot.get("start")
+        else "your appointment"
+    )
+    return f"You're booked for {when} with {slot.get('clinician') or 'a clinician'}."
+
+
 def _check_edit_values(edited: dict, pending: dict) -> None:
     esi = edited.get("esi_level")
     if "esi_level" in edited and (type(esi) is not int or not 1 <= esi <= 5):
@@ -99,9 +108,7 @@ def human_review(state: AgentState) -> Command[Literal["supervisor", "finalize"]
             else:
                 update |= {
                     "booking": {"status": "booked", **slot},
-                    "messages": [
-                        AIMessage(f"You're booked for {slot['start']} with {slot['clinician']}.")
-                    ],
+                    "messages": [AIMessage(booking_message(slot))],
                 }
 
     elif action == "send_message":

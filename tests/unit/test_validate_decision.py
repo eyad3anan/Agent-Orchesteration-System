@@ -46,3 +46,11 @@ def test_slot_must_be_one_that_was_offered():
     with pytest.raises(ValueError):
         validate_decision(edit({"slot_id": "s_999"}), SLOT)
     assert validate_decision(edit({"slot_id": "s_2"}), SLOT)["edited_payload"] == {"slot_id": "s_2"}
+
+
+def test_booking_confirmation_is_human_readable():
+    from app.graph.nodes.human_review import booking_message
+
+    msg = booking_message({"start": "2026-12-20T09:00:00+00:00", "clinician": "Clinician A (demo)"})
+    assert msg == "You're booked for Sun 20 Dec 2026, 09:00 UTC with Clinician A (demo)."
+    assert "T09" not in booking_message({"start": "2026-12-20T09:00:00+00:00", "clinician": None})

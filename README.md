@@ -87,6 +87,13 @@ uv run streamlit run frontend/streamlit_app.py
 
 Open http://localhost:8501. The API docs are at http://localhost:8000/docs.
 
+The UI has three pages (sidebar):
+- **Symptom check** (patient): chat, live progress, a red banner when red flags fire; it updates by itself while a clinician reviews.
+- **Approval queue** (clinician): each proposal with its evidence and citations; approve, edit or reject (a note is required to reject; emergencies can only be acknowledged).
+- **Thread history** (clinician): the conversation and its checkpoint timeline.
+
+The UI talks only to the API (`API_URL`, default `http://localhost:8000`) and needs no LLM keys. For the demo one app holds both the patient and clinician keys; a real deployment would serve the pages separately with per-user sign-in.
+
 To run the whole stack in containers instead: `docker compose --profile app up -d --build`.
 
 Postgres is published on host port **5433** (not 5432), so it doesn't clash with another local Postgres.

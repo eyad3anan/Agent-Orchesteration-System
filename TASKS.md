@@ -68,12 +68,12 @@ Work top to bottom. Each phase ends with a check that must pass before you start
 **Check:** the OpenAPI docs match API_AND_EVENTS.md. → `test_openapi_documents_every_status_the_contract_promises`; end to end over HTTP with a real worker and LLM: `tests/evals/test_api_live.py`. `GET /tasks/{id}/history` moves to Phase 7 with the history viewer.
 
 ## Phase 7: Frontend
-- [ ] Patient intake chat page (streams events)
-- [ ] Clinician approval queue page: proposal, evidence, and citations; approve/edit/reject
-- [ ] Thread history viewer (reads checkpoints)
-- [ ] Red-flag banner when the escalation node fires
+- [x] Patient intake chat page (streams events)
+- [x] Clinician approval queue page: proposal, evidence, and citations; approve/edit/reject
+- [x] Thread history viewer (reads checkpoints)
+- [x] Red-flag banner when the escalation node fires
 
-**Check:** a manual demo of the full flow in the browser.
+**Check:** a manual demo of the full flow in the browser. → done with Playwright against the real API, worker and LLMs: emergency (banner → acknowledge → `escalated`) and routine (follow-up question → ESI edited 4→5 → booking approved → patient page updated itself). `GET /tasks/{id}/history` was added here. Page logic is unit-tested with Streamlit `AppTest` (`tests/unit/test_frontend_pages.py`).
 
 ## Phase 8: Testing and evals
 - [ ] Golden routing set (≥40 cases) and a routing-accuracy script

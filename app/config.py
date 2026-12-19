@@ -64,3 +64,18 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+class FrontendSettings(BaseSettings):
+    """What the Streamlit app needs: the API address and keys, never the LLM keys."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    API_URL: str = "http://localhost:8000"
+    PATIENT_API_KEY: SecretStr = SecretStr("dev-patient-key")
+    CLINICIAN_API_KEY: SecretStr = SecretStr("dev-clinician-key")
+
+
+@lru_cache
+def get_frontend_settings() -> FrontendSettings:
+    return FrontendSettings()
