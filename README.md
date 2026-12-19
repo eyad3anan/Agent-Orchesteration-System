@@ -82,7 +82,9 @@ uv run streamlit run frontend/streamlit_app.py
 
 Open http://localhost:8501. The API docs are at http://localhost:8000/docs.
 
-To run the whole stack in containers instead: `docker compose up --build`.
+To run the whole stack in containers instead: `docker compose --profile app up -d --build`.
+
+Postgres is published on host port **5433** (not 5432), so it doesn't clash with another local Postgres.
 
 ## Environment variables
 
@@ -95,7 +97,7 @@ To run the whole stack in containers instead: `docker compose up --build`.
 | `GROQ_MODEL` | Default `openai/gpt-oss-120b` (intake, scheduling) |
 | `GROQ_FAST_MODEL` | Default `openai/gpt-oss-20b` (fallbacks, eval judge) |
 | `GEMINI_EMBEDDING_MODEL` | Default `gemini-embedding-001` (ChromaDB; Groq has no embeddings API) |
-| `DATABASE_URL` | `postgresql://careflow:careflow@localhost:5432/careflow` |
+| `DATABASE_URL` | `postgresql://careflow:careflow@localhost:5433/careflow` |
 | `REDIS_URL` | `redis://localhost:6379/0` |
 | `CHROMA_HOST` / `CHROMA_PORT` | `localhost` / `8001` |
 | `MAX_GRAPH_STEPS` | Recursion limit, default `25` |

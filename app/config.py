@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
 
     # Infrastructure
-    DATABASE_URL: str = "postgresql://careflow:careflow@localhost:5432/careflow"
+    DATABASE_URL: str = "postgresql://careflow:careflow@localhost:5433/careflow"
     REDIS_URL: str = "redis://localhost:6379/0"
     CHROMA_HOST: str = "localhost"
     CHROMA_PORT: int = 8001

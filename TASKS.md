@@ -13,9 +13,9 @@ Work top to bottom. Each phase ends with a check that must pass before you start
 **Check:** `uv run pytest` runs (0 tests) and `uv run ruff check .` is clean.
 
 ## Phase 1: Infrastructure
-- [ ] `docker-compose.yml`: postgres:16, redis:7 (AOF on), chromadb, each with a healthcheck
-- [ ] Named volumes for postgres, redis, and chroma
-- [ ] `Dockerfile` for api, worker, and frontend (one image, different commands)
+- [x] `docker-compose.yml`: postgres:16, redis:7 (AOF on), chromadb, each with a healthcheck
+- [x] Named volumes for postgres, redis, and chroma
+- [x] `Dockerfile` for api, worker, and frontend (one image, different commands; services under compose profile `app`, not built yet: needs app code)
 
 **Check:** `docker compose up -d` shows all services healthy.
 
