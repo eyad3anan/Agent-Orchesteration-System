@@ -21,7 +21,15 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.config import get_settings
 
-TASK_STATUSES = ("queued", "running", "awaiting_approval", "escalated", "completed", "failed")
+TASK_STATUSES = (
+    "queued",
+    "running",
+    "awaiting_patient",
+    "awaiting_approval",
+    "escalated",
+    "completed",
+    "failed",
+)
 
 
 class Base(DeclarativeBase):

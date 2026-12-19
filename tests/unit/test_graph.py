@@ -8,90 +8,8 @@ from langgraph.types import Command
 
 from app.graph import schemas as s
 from app.graph.builder import build_graph, new_message_input, run_config
-from app.llm import clients
-from app.llm.clients import LLMResult, LLMUnavailable
-from app.tools import clinical
-from app.tools import scheduling as sched
-
-CHUNKS = [
-    {
-        "chunk_id": "g_1",
-        "text": "Headache red flags ...",
-        "source": "headache.md",
-        "section": "Red flags",
-        "score": 0.8,
-    }
-]
-SLOTS = [
-    {"slot_id": "s_1", "start": "2026-12-20T09:00:00+00:00", "clinician": "Clinician A (demo)"},
-    {"slot_id": "s_2", "start": "2026-12-20T10:00:00+00:00", "clinician": "Clinician B (demo)"},
-]
-
-
-def record(complete=True, **kw):
-    base = dict(
-        chief_complaint="headache",
-        onset="2 days ago",
-        duration_hours=48.0,
-        severity_0_10=5,
-        age_years=34.0,
-        symptoms=["headache"],
-        vitals=[],
-        history=[],
-        complete=complete,
-    )
-    return s.SymptomRecordOut(**(base | kw))
-
-
-def route(agent):
-    return s.RouteDecision(next_agent=agent, reason="test")
-
-
-def proposal(esi=4):
-    return s.TriageProposalOut(
-        esi_level=esi,
-        rationale="mild [g_1]",
-        red_flags=[],
-        citations=["g_1", "bogus"],
-        confidence=0.8,
-    )
-
-
-class FakeLLM:
-    """Per-agent queues of outputs: a pydantic object, a str, or an exception."""
-
-    def __init__(self, **script):
-        self.script = {k: list(v) for k, v in script.items()}
-        self.calls = []
-
-    def __call__(self, agent, system, messages, schema=None, known_names=(), **kw):
-        self.calls.append({"agent": agent, "system": system, "messages": messages})
-        queue = self.script.get(agent)
-        if not queue:
-            raise AssertionError(f"unexpected LLM call for {agent}")
-        item = queue.pop(0)
-        if isinstance(item, Exception):
-            raise item
-        text = item if isinstance(item, str) else item.model_dump_json()
-        return LLMResult(
-            text, None if isinstance(item, str) else item, "gemini", "fake", 10, 5, False
-        )
-
-    def agents(self):
-        return [c["agent"] for c in self.calls]
-
-
-@pytest.fixture
-def tools(monkeypatch):
-    calls = {"book": [], "send": [], "summary": []}
-    monkeypatch.setattr(clinical, "lookup_guideline", lambda q, k=5, where=None: CHUNKS)
-    monkeypatch.setattr(clinical, "recall_patient_history", lambda pid: None)
-    monkeypatch.setattr(clinical, "patient_names", lambda pid: [])
-    monkeypatch.setattr(clinical, "save_patient_summary", lambda *a: calls["summary"].append(a))
-    monkeypatch.setattr(sched, "find_available_slots", lambda esi: SLOTS)
-    monkeypatch.setattr(sched, "book_appointment", lambda *a, **kw: calls["book"].append((a, kw)))
-    monkeypatch.setattr(sched, "send_patient_message", lambda *a: calls["send"].append(a))
-    return calls
+from app.llm.clients import LLMUnavailable
+from tests.fakes import proposal, record, route, use_llm
 
 
 @pytest.fixture
@@ -115,12 +33,6 @@ def env():
         return snap.interrupts[0].value if snap.interrupts else None
 
     return {"say": say, "decide": decide, "pending": pending_action}
-
-
-def use_llm(monkeypatch, **script):
-    fake = FakeLLM(**script)
-    monkeypatch.setattr(clients, "chat", fake)
-    return fake
 
 
 def last_message(snap):
@@ -191,7 +103,9 @@ def test_critical_red_flag_escalates_without_routing_llm(monkeypatch, tools, env
     p = env["pending"]()
     assert p["action"] == "emergency_escalation" and p["priority"] == "critical"
     assert p["allowed_decisions"] == ["approved"]
-    assert llm.agents() == ["escalation"]  # guard escalated on step 1: no routing or intake LLM call
+    assert llm.agents() == [
+        "escalation"
+    ]  # guard escalated on step 1: no routing or intake LLM call
 
     snap = env["decide"]("approved")
     assert snap.values["status"] == "escalated"

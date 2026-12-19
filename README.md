@@ -81,7 +81,7 @@ uv run python -m app.graph.demo --scenario emergency # chest pain red flag
 
 # 6. Run each of these in its own terminal
 uv run uvicorn app.api.main:app --reload --port 8000
-uv run celery -A app.workers.celery_app worker --loglevel=info --pool=solo   # --pool=solo is needed on Windows
+uv run celery -A app.workers.celery_app worker --loglevel=info -Q graph --pool=solo   # -Q graph is required; --pool=solo on Windows
 uv run streamlit run frontend/streamlit_app.py
 ```
 

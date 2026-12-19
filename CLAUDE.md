@@ -52,7 +52,7 @@ uv run python -m app.memory.seed_knowledge   # needs GEMINI_API_KEY
 uv run python -m app.memory.seed_slots
 uv run python -m app.graph.demo [--scenario emergency]   # real LLMs, end to end
 uv run uvicorn app.api.main:app --reload --port 8000
-uv run celery -A app.workers.celery_app worker -l info --pool=solo
+uv run celery -A app.workers.celery_app worker -l info -Q graph --pool=solo   # -Q graph: tasks are routed there
 uv run streamlit run frontend/streamlit_app.py
 uv run pytest tests/unit                  # fast, no network
 uv run pytest tests/integration           # needs docker services

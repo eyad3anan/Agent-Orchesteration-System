@@ -72,4 +72,8 @@ def test_outbox_is_idempotent():
         n = conn.execute(
             sa.text("SELECT count(*) FROM outbox WHERE idempotency_key=:k"), {"k": f"{tid}:ap_9"}
         ).scalar()
-    assert n == 1
+        audits = conn.execute(
+            sa.text("SELECT count(*) FROM audit_log WHERE thread_id=:t AND event='message_queued'"),
+            {"t": tid},
+        ).scalar()
+    assert n == 1 and audits == 1

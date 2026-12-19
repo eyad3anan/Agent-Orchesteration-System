@@ -97,14 +97,15 @@ Channel: `events:{thread_id}`. Every event:
   "data": {}
 }
 ```
-`seq` increases monotonically per thread (Redis `INCR seq:{thread_id}`).
+`seq` increases monotonically per thread (Redis `INCR seq:{thread_id}`). The counter has no TTL (a thread may wait days for approval); the replay buffer `events_log:{thread_id}` keeps the last 500 events and expires 24 h after the last event.
 
 | type | when | `data` |
 |---|---|---|
 | `run_started` | worker picks up the task | `{ "task_id": "...", "resumed": false }` |
+| `approval_resolved` | a resume starts (published before `run_started`) | `{ "approval_id", "decision" }` |
 | `routing` | supervisor decides | `{ "next_agent": "triage", "reason": "..." }` |
 | `node_started` | node begins | `{}` |
-| `token` | LLM token (patient-facing nodes only) | `{ "text": "..." }` |
+| `token` | LLM token (patient-facing nodes only). **Not emitted yet:** LLM calls go through `app/llm/clients.py`, not LangChain models, so LangGraph can't stream tokens; `assistant_message` carries the full text | `{ "text": "..." }` |
 | `tool_call` | tool invoked | `{ "tool": "lookup_guideline", "args_redacted": {...} }` |
 | `tool_result` | tool returns | `{ "tool": "...", "summary": "5 chunks" }` |
 | `node_update` | node finished | `{ "fields": ["symptom_record"] }` (field names only; no PHI) |

@@ -51,13 +51,13 @@ Work top to bottom. Each phase ends with a check that must pass before you start
 **Check:** a script runs a case end to end, pauses at triage approval, resumes, and reaches FINISH. → `uv run python -m app.graph.demo` (done: routine + emergency, real LLMs)
 
 ## Phase 5: Celery + Redis
-- [ ] Alembic migration: add `awaiting_patient` to the `tasks.status` check constraint
-- [ ] `celery_app.py` (broker and backend on Redis, `acks_late`, `task_reject_on_worker_lost`)
-- [ ] `run_graph(thread_id, input)` and `resume_graph(thread_id, decision)`; publish events to `events:{thread_id}`
-- [ ] Update `tasks.status` (queued → running → awaiting_approval → completed/failed)
-- [ ] Idempotency: resuming twice with the same `approval_id` is a no-op
+- [x] Alembic migration: add `awaiting_patient` to the `tasks.status` check constraint
+- [x] `celery_app.py` (broker and backend on Redis, `acks_late`, `task_reject_on_worker_lost`)
+- [x] `run_graph(thread_id, input)` and `resume_graph(thread_id, decision)`; publish events to `events:{thread_id}`
+- [x] Update `tasks.status` (queued → running → awaiting_approval → completed/failed)
+- [x] Idempotency: resuming twice with the same `approval_id` is a no-op
 
-**Check:** an integration test enqueues a task, receives events, approves, and the task completes.
+**Check:** an integration test enqueues a task, receives events, approves, and the task completes. → `tests/evals/test_worker_live.py` (real worker process) + `tests/integration/test_celery_tasks.py` (eager)
 
 ## Phase 6: FastAPI
 - [ ] `POST /tasks`, `GET /tasks/{thread_id}`, `GET /tasks/{thread_id}/stream` (SSE), `POST /tasks/{thread_id}/approve`, `GET /approvals/pending`, `GET /health`

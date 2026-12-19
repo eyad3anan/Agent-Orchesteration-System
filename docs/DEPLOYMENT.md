@@ -93,6 +93,7 @@ task_routes = {"app.workers.tasks.*": {"queue": "graph"}}
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Tasks stuck `queued` | No worker consuming `graph`, or broker URL mismatch | `celery -A app.workers.celery_app inspect active_queues`; check `REDIS_URL` on api vs worker |
+| Task lost after a worker crash | With the Redis broker an unacked task comes back only after `visibility_timeout` (3600 s) | Wait, or restart the worker (a warm shutdown re-queues); the Phase 9 `orphan_sweeper` reports these |
 | Tasks stuck `running` forever | Worker killed without redelivery, or a hung LLM call | Check Flower. `orphan_sweeper` (beat, every 5 min) marks `running` tasks with no heartbeat for > 10 min as `failed` and publishes `error`; resume manually with `POST /admin/threads/{id}/resume` |
 | Orphaned threads (`awaiting_approval` for days) | Nobody reviewed it | `approval_sla_watch` re-alerts; the admin can reject with a note to close it. Never auto-approve |
 | Same task executed twice | `visibility_timeout` shorter than the run | Keep `visibility_timeout` > `task_time_limit`; side-effect tools are idempotent |

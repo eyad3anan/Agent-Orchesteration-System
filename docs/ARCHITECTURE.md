@@ -185,7 +185,9 @@ Rules:
 - Change this schema and `state.py` together, and add an Alembic-style note in the changelog below.
 
 ## 5. Event publishing
-The worker iterates `graph.stream(..., stream_mode=["updates", "messages", "custom"])` and maps each chunk to an event envelope (see API_AND_EVENTS.md), then `PUBLISH events:{thread_id}`. The last event of each run is always one of `approval_required`, `done`, or `error`.
+`app/workers/runner.py` iterates `graph.stream(..., stream_mode="updates")`, maps each chunk with `events_from_update` (routing, node_update with field names only, assistant_message, escalated) and publishes via `app/workers/events.py` (Pub/Sub + capped Redis Stream). After the stream it reads the checkpoint: an interrupt → `approvals` row + `approval_required`; otherwise `done` with the final status. The last event of each run is always one of `approval_required`, `done`, or `error`.
+
+`resume_run` resumes only if the thread's pending interrupt has the given `approval_id`, so redelivered or repeated resumes are no-ops.
 
 ## 6. Failure handling
 | Failure | Behavior |

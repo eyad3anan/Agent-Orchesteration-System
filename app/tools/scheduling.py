@@ -81,6 +81,7 @@ def send_patient_message(
                 idempotency_key=idempotency_key,
             )
             .on_conflict_do_nothing(index_elements=["idempotency_key"])
-        ).rowcount
+            .returning(Outbox.id)  # rowcount is -1 for ON CONFLICT with psycopg
+        ).first()
         if inserted:
             write_audit(conn, thread_id, "system", "message_queued", {"template_id": template_id})
