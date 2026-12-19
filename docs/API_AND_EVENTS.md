@@ -44,7 +44,7 @@ Response `202`:
   "messages": [ { "role": "user", "content": "..." }, { "role": "assistant", "content": "..." } ]
 }
 ```
-`status` ∈ `queued | running | awaiting_approval | escalated | completed | failed`.
+`status` ∈ `queued | running | awaiting_patient | awaiting_approval | escalated | completed | failed`. `awaiting_patient` = intake asked a question; the next `POST /tasks` on the thread answers it.
 
 ## GET /tasks/{thread_id}/stream (SSE)
 `Content-Type: text/event-stream`. Replays events from `last_event_id` if the `Last-Event-ID` header is sent (events are buffered in a Redis Stream `events_log:{thread_id}`, capped at 500 entries, so reconnects don't miss anything). A heartbeat comment `: ping` is sent every 15 s.

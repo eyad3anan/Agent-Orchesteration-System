@@ -15,7 +15,9 @@ class Settings(BaseSettings):
     # LLM providers
     GEMINI_API_KEY: SecretStr
     GROQ_API_KEY: SecretStr
-    GEMINI_MODEL: str = "gemini-3.8-flash"
+    GEMINI_MODEL: str = (
+        "gemini-3.5-flash-lite"  # 3.8-flash: stronger, but often overloaded on the free tier
+    )
     GEMINI_FAST_MODEL: str = "gemini-3.5-flash-lite"
     GROQ_MODEL: str = "openai/gpt-oss-120b"
     GROQ_FAST_MODEL: str = "openai/gpt-oss-20b"
@@ -41,6 +43,8 @@ class Settings(BaseSettings):
     PHI_REDACTION_ENABLED: bool = True
     MAX_GRAPH_STEPS: int = 25
     MAX_TOKENS_PER_THREAD: int = 60_000
+    MAX_AGENT_VISITS: int = 6  # per agent per thread, then escalate
+    INTAKE_MAX_FOLLOWUPS: int = 4  # then intake marks the record complete with what it has
     CRISIS_LINE: str = "the 988 Suicide & Crisis Lifeline (call or text 988 in the US)"
 
     # Memory (docs/MEMORY_SCHEMA.md)

@@ -14,7 +14,7 @@ Rules:
 - When unsure between a specialist and escalation, pick escalation.
 - Never pick scheduling before an approved triage.
 
-Current state:
+Current state (JSON; approved_esi is set only after clinician approval):
 {state_summary}
 
 Respond with JSON matching the RouteDecision schema.

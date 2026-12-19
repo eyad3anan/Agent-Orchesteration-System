@@ -3,7 +3,7 @@
 These rules are enforced in code. A test proves each one (see EVALS_AND_TESTING.md §5).
 
 ## 1. Mandatory human approval (HITL)
-Implementation: `interrupt(payload)` is called **inside the node, before the side effect**. The node resumes with `Command(resume=decision)`. If a node runs again after a resume, it must not repeat side effects (idempotency keys).
+Implementation: proposal nodes store a `pending_action`; the single `human_review` node calls `interrupt(pending_action)` and resumes with `Command(resume=decision)`. LangGraph re-runs that node from the top on resume, so nothing before `interrupt()` has side effects and side effects after it use idempotency keys (`{thread_id}:{approval_id}`).
 
 | # | Action | Node | Why | Allowed decisions |
 |---|---|---|---|---|
@@ -29,7 +29,9 @@ Rules live in `app/tools/red_flags.yaml`, matched on the normalized symptom reco
 - Infant < 3 months with fever ≥ 38.0 °C
 - Vitals: HR > 130 or < 40, SBP < 90, Temp ≥ 40 °C, RR > 30
 
-The LLM can **add** red flags. It can never remove one that a rule raised; only H5 can.
+The rules run on the patient's raw words and the symptom record, in the supervisor before every routing decision, and again in intake, triage and escalation. A negation just before a phrase ("no chest pain", "denies sweating") doesn't count.
+
+The LLM can **add** red flags (stored as `llm:<flag>`, never critical). It can never remove one that a rule raised; only H5 can.
 
 ## 3. PHI / clinical redaction before external LLM calls
 Location: `app/safety/redaction.py`, called by `app/llm/clients.py` on every outbound message and tool argument.
@@ -52,7 +54,8 @@ Location: `app/safety/redaction.py`, called by `app/llm/clients.py` on every out
 
 ## 4. Output guardrails
 - Patient-facing text from intake/knowledge goes through `guardrails.check_patient_output()`, which blocks diagnosis assertions ("you have …"), medication names + doses, and reassurance phrases ("nothing to worry about"). A blocked output is replaced with a safe fallback, logged, and counted.
-- Escalation patient text = templates only.
+- Diagnosis wording is only checked in statements, so intake questions like "Do you have a fever?" pass.
+- Escalation patient text = templates only: `emergency_now`, `crisis_line` (self-harm/harm to others), or `clinician_handoff` (escalations that aren't emergencies: limits hit, LLM outage).
 - Knowledge answers without valid citations (ids not in `retrieved_context`) are rejected and retried once, then `insufficient_evidence`.
 
 ## 5. Loop and cost controls
@@ -60,8 +63,8 @@ Location: `app/safety/redaction.py`, called by `app/llm/clients.py` on every out
 |---|---|---|
 | `recursion_limit` (LangGraph) | `MAX_GRAPH_STEPS=25` | `GraphRecursionError` → task `failed` + escalation event |
 | Supervisor soft cap | `step_count >= MAX_GRAPH_STEPS - 2` | route to `escalation` |
-| Per-agent visits | `agent_visits[x] > 3` | route to `escalation` |
-| Intake follow-up turns | 4 | mark record complete with what it has |
+| Per-agent visits (per thread) | `agent_visits[x] >= MAX_AGENT_VISITS` (6) | route to `escalation` |
+| Intake follow-up turns | `INTAKE_MAX_FOLLOWUPS` (4) | mark record complete with what it has |
 | Token budget per thread | `MAX_TOKENS_PER_THREAD=60000` | route to `escalation` |
 | LLM call timeout | 30 s | retry/fallback |
 | Celery task hard time limit | 300 s (`time_limit`), soft 240 s | task `failed`, checkpoint kept, resumable |

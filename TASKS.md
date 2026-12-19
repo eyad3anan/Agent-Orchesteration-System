@@ -40,17 +40,18 @@ Work top to bottom. Each phase ends with a check that must pass before you start
 **Check:** no direct `google.genai`/`groq` imports outside `app/llm/` (grep test).
 
 ## Phase 4: LangGraph
-- [ ] `app/graph/state.py`: `AgentState` exactly as in ARCHITECTURE.md
-- [ ] Tools: `check_red_flags`, `lookup_guideline`, `recall_patient_history`, `find_available_slots`, `book_appointment`, `send_patient_message`
-- [ ] Nodes: supervisor (structured routing), intake, triage, knowledge, scheduling, escalation
-- [ ] HITL `interrupt()` in triage (ESI assignment), scheduling (booking), escalation, and the message step
-- [ ] Recursion limit plus a per-agent visit cap that routes to escalation
-- [ ] `build_graph(checkpointer)`
-- [ ] Unit tests with fake LLMs for routing, interrupts, and the loop cap
+- [x] `app/graph/state.py`: `AgentState` exactly as in ARCHITECTURE.md
+- [x] Tools: `check_red_flags`, `lookup_guideline`, `recall_patient_history`, `find_available_slots`, `book_appointment`, `send_patient_message`
+- [x] Nodes: supervisor (structured routing), intake, triage, knowledge, scheduling, escalation
+- [x] HITL: one `human_review` node holds the only `interrupt()`; triage, scheduling, knowledge and escalation propose
+- [x] Recursion limit plus a per-agent visit cap that routes to escalation
+- [x] `build_graph(checkpointer)`
+- [x] Unit tests with fake LLMs for routing, interrupts, and the loop cap
 
-**Check:** a script runs a case end to end, pauses at triage approval, resumes, and reaches FINISH.
+**Check:** a script runs a case end to end, pauses at triage approval, resumes, and reaches FINISH. → `uv run python -m app.graph.demo` (done: routine + emergency, real LLMs)
 
 ## Phase 5: Celery + Redis
+- [ ] Alembic migration: add `awaiting_patient` to the `tasks.status` check constraint
 - [ ] `celery_app.py` (broker and backend on Redis, `acks_late`, `task_reject_on_worker_lost`)
 - [ ] `run_graph(thread_id, input)` and `resume_graph(thread_id, decision)`; publish events to `events:{thread_id}`
 - [ ] Update `tasks.status` (queued → running → awaiting_approval → completed/failed)

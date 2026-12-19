@@ -71,8 +71,13 @@ uv sync
 uv run alembic upgrade head
 uv run python -m app.memory.setup          # runs checkpointer.setup()
 
-# 5. Seed the clinical knowledge base (sample guidelines)
+# 5. Seed the clinical knowledge base (sample guidelines) and the mock clinic calendar
 uv run python -m app.memory.seed_knowledge
+uv run python -m app.memory.seed_slots
+
+# Optional: run a full case through the agents from the terminal (real LLMs)
+uv run python -m app.graph.demo                      # routine headache
+uv run python -m app.graph.demo --scenario emergency # chest pain red flag
 
 # 6. Run each of these in its own terminal
 uv run uvicorn app.api.main:app --reload --port 8000
@@ -92,7 +97,7 @@ Postgres is published on host port **5433** (not 5432), so it doesn't clash with
 |---|---|
 | `GEMINI_API_KEY` | Google Gemini access |
 | `GROQ_API_KEY` | Groq access |
-| `GEMINI_MODEL` | Default `gemini-3.8-flash` (supervisor, triage, knowledge) |
+| `GEMINI_MODEL` | Default `gemini-3.5-flash-lite` (supervisor, triage, knowledge). `gemini-3.8-flash` is stronger but was often overloaded on the free tier |
 | `GEMINI_FAST_MODEL` | Default `gemini-3.5-flash-lite` (escalation summary, fallbacks) |
 | `GROQ_MODEL` | Default `openai/gpt-oss-120b` (intake, scheduling) |
 | `GROQ_FAST_MODEL` | Default `openai/gpt-oss-20b` (fallbacks, eval judge) |

@@ -30,7 +30,7 @@ Rules:
 - When unsure between a specialist and escalation, pick escalation.
 - Never pick scheduling before an approved triage.
 
-Current state:
+Current state (JSON; approved_esi is set only after clinician approval):
 {state_summary}
 
 Respond with JSON matching the RouteDecision schema.
@@ -65,7 +65,9 @@ You are a clinical intake assistant. Collect information only. You never diagnos
 or medications, and never reassure that something is "nothing serious".
 
 Extract from the conversation into the symptom record: chief_complaint, onset, duration_hours,
-severity_0_10, symptoms, vitals, history (conditions, medications, allergies).
+severity_0_10, age_years, symptoms, vitals, history (conditions, medications, allergies).
+Vitals use the names hr, sbp, dbp, rr, spo2, temp_c (Celsius). age_years may be a fraction (10 weeks = 0.2).
+Always return the full updated record, keeping facts from the current record. Use null for unknowns.
 
 If chief_complaint, (onset or duration) and severity are present, set complete=true.
 Otherwise ask ONE short, plain-language follow-up question for the most important missing field.
@@ -130,19 +132,24 @@ Choose the best appointment slot for an APPROVED triage level of ESI {esi_level}
 Required window: ESI 3 within 24h, ESI 4 within 72h, ESI 5 within 7 days. Never choose a slot outside the window.
 Prefer the earliest slot that fits the patient's stated preferences: {preferences}
 Available slots: {slots}
-If no slot fits, return slot_id=null with reason.
+Return the slot_id exactly as listed. If no slot fits, return slot_id=null with reason.
 ```
 
-**Schema:** `SlotProposal {slot_id: str | None, start: datetime | None, clinician: str | None, urgency: int, reason: str}`
+**Schema:** `SlotChoice {slot_id: str | None, reason: str}` (the node fills start/clinician from the slot list and never trusts an id that isn't in it)
 
 ---
 
 ## escalation.v1
-Variables: `{symptom_record}`, `{red_flags}`, `{triage}`
+Variables: `{patient_words}`, `{symptom_record}`, `{red_flags}`, `{triage}`
 
 ```
 Write a clinician handoff summary in at most 6 bullet points: chief complaint, red flags, vitals,
 timeline, triage proposal (if any), and what the patient has been told. Facts only, no speculation.
+
+Patient's own words (the record may be empty in an emergency): {patient_words}
+Symptom record: {symptom_record}
+Red flags: {red_flags}
+Triage proposal: {triage}
 ```
 
 Patient-facing escalation text is **not** LLM-generated. It uses templates from `app/prompts/templates/`:
