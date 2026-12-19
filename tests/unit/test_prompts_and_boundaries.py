@@ -49,3 +49,17 @@ def test_llm_sdks_only_imported_in_app_llm():
         if "llm" not in p.relative_to(ROOT).parts and pattern.search(p.read_text(encoding="utf-8"))
     ]
     assert offenders == []
+
+
+def test_api_process_does_not_load_the_graph_or_llm_stack():
+    """CLAUDE.md rule 5: the graph never runs in the FastAPI process."""
+    import subprocess
+    import sys
+
+    code = (
+        "import sys, app.api.main; "
+        "bad = [m for m in ('app.graph.builder', 'app.workers.tasks', 'app.workers.runner', "
+        "'app.llm.clients', 'presidio_analyzer') if m in sys.modules]; print(bad)"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "[]"

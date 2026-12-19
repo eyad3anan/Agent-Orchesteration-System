@@ -30,9 +30,24 @@ def validate_decision(raw: dict, pending: dict) -> dict:
     if decision == "edited":
         if not edited or set(edited) - set(pending["editable_fields"]):
             raise ValueError(f"edited_payload may only change {pending['editable_fields']}")
+        _check_edit_values(edited, pending)
     if decision == "rejected" and not raw.get("note"):
         raise ValueError("a note is required when rejecting")
     return {**raw, "edited_payload": edited if decision == "edited" else None}
+
+
+def _check_edit_values(edited: dict, pending: dict) -> None:
+    esi = edited.get("esi_level")
+    if "esi_level" in edited and (type(esi) is not int or not 1 <= esi <= 5):
+        raise ValueError("esi_level must be an integer 1-5")
+    for text_field in ("rationale", "rendered_text"):
+        if text_field in edited and not (
+            isinstance(edited[text_field], str) and edited[text_field].strip()
+        ):
+            raise ValueError(f"{text_field} must be non-empty text")
+    offered = {s["slot_id"] for s in pending.get("context", {}).get("available", [])}
+    if "slot_id" in edited and edited["slot_id"] not in offered:
+        raise ValueError("slot_id must be one of the offered slots")
 
 
 def human_review(state: AgentState) -> Command[Literal["supervisor", "finalize"]]:

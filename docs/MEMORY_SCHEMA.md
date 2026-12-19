@@ -43,6 +43,7 @@ CREATE TABLE approvals (
   action        TEXT NOT NULL,          -- assign_esi | book_appointment | send_message | emergency_escalation
   priority      TEXT NOT NULL,          -- critical | high | normal
   proposal      JSONB NOT NULL,
+  card          JSONB,          -- full approval_required payload (allowed_decisions, editable_fields, context) for the queue and API validation
   decision      TEXT,                   -- null = pending
   edited_payload JSONB,
   reviewer_id   TEXT,

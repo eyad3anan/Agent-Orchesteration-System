@@ -71,6 +71,9 @@ class Approval(Base):
     action: Mapped[str] = mapped_column(Text)  # assign_esi | book_appointment | send_message | ...
     priority: Mapped[str] = mapped_column(Text)  # critical | high | normal
     proposal: Mapped[dict] = mapped_column(JSONB)
+    card: Mapped[dict | None] = mapped_column(
+        JSONB
+    )  # full approval_required payload, for the queue
     decision: Mapped[str | None] = mapped_column(Text)  # null = pending
     edited_payload: Mapped[dict | None] = mapped_column(JSONB)
     reviewer_id: Mapped[str | None] = mapped_column(Text)

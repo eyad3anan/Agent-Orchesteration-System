@@ -1,0 +1,48 @@
+"""validate_decision: the API's boundary check and the graph's second line of defence."""
+
+import pytest
+
+from app.graph.nodes.human_review import validate_decision
+
+ESI = {
+    "action": "assign_esi",
+    "allowed_decisions": ["approved", "edited", "rejected"],
+    "editable_fields": ["esi_level", "rationale"],
+    "context": {},
+}
+SLOT = {
+    "action": "book_appointment",
+    "allowed_decisions": ["approved", "edited", "rejected"],
+    "editable_fields": ["slot_id"],
+    "context": {"available": [{"slot_id": "s_1"}, {"slot_id": "s_2"}]},
+}
+
+
+def edit(payload):
+    return {"decision": "edited", "reviewer_id": "n1", "edited_payload": payload}
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"esi_level": "banana"},
+        {"esi_level": 0},
+        {"esi_level": 6},
+        {"esi_level": True},
+        {"rationale": ""},
+        {"rationale": 5},
+    ],
+)
+def test_bad_esi_edits_are_rejected(payload):
+    with pytest.raises(ValueError):
+        validate_decision(edit(payload), ESI)
+
+
+def test_good_esi_edit_passes():
+    assert validate_decision(edit({"esi_level": 3}), ESI)["edited_payload"] == {"esi_level": 3}
+
+
+def test_slot_must_be_one_that_was_offered():
+    with pytest.raises(ValueError):
+        validate_decision(edit({"slot_id": "s_999"}), SLOT)
+    assert validate_decision(edit({"slot_id": "s_2"}), SLOT)["edited_payload"] == {"slot_id": "s_2"}

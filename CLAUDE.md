@@ -77,7 +77,7 @@ uv run ruff check . && uv run ruff format .
 
 ## Coding style
 - Type hints everywhere. Pydantic v2 for every I/O schema.
-- Async in FastAPI. Sync is fine inside Celery tasks.
+- Async in FastAPI for streaming (SSE uses `redis.asyncio`). Routes that only make blocking DB calls are plain `def`, which FastAPI runs in its thread pool; never call blocking code from an `async def` route without `asyncio.to_thread`. Sync is fine inside Celery tasks.
 - Keep functions small. Don't add abstractions or config nobody asked for.
 - Log with `structlog`, as JSON, and never log PHI (log `thread_id` and ids only).
 

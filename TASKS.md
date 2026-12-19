@@ -60,12 +60,12 @@ Work top to bottom. Each phase ends with a check that must pass before you start
 **Check:** an integration test enqueues a task, receives events, approves, and the task completes. → `tests/evals/test_worker_live.py` (real worker process) + `tests/integration/test_celery_tasks.py` (eager)
 
 ## Phase 6: FastAPI
-- [ ] `POST /tasks`, `GET /tasks/{thread_id}`, `GET /tasks/{thread_id}/stream` (SSE), `POST /tasks/{thread_id}/approve`, `GET /approvals/pending`, `GET /health`
-- [ ] Request/response schemas exactly as in API_AND_EVENTS.md
-- [ ] API-key auth header for the clinician endpoints
-- [ ] Tests with httpx `AsyncClient`
+- [x] `POST /tasks`, `GET /tasks/{thread_id}`, `GET /tasks/{thread_id}/stream` (SSE), `POST /tasks/{thread_id}/approve`, `GET /approvals/pending`, `GET /health`
+- [x] Request/response schemas exactly as in API_AND_EVENTS.md
+- [x] API-key auth header for the clinician endpoints
+- [x] Tests with httpx `AsyncClient`
 
-**Check:** the OpenAPI docs match API_AND_EVENTS.md.
+**Check:** the OpenAPI docs match API_AND_EVENTS.md. → `test_openapi_documents_every_status_the_contract_promises`; end to end over HTTP with a real worker and LLM: `tests/evals/test_api_live.py`. `GET /tasks/{id}/history` moves to Phase 7 with the history viewer.
 
 ## Phase 7: Frontend
 - [ ] Patient intake chat page (streams events)

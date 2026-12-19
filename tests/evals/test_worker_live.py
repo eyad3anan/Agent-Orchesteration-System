@@ -2,11 +2,8 @@
 Run: uv run pytest tests/evals/test_worker_live.py -m evals"""
 
 import json
-import subprocess
-import sys
 import time
 import uuid
-from pathlib import Path
 
 import pytest
 
@@ -15,41 +12,6 @@ from app.workers import events
 from app.workers.tasks import resume_graph, run_graph
 
 pytestmark = pytest.mark.evals
-ROOT = Path(__file__).resolve().parents[2]
-
-
-@pytest.fixture(scope="module")
-def worker(tmp_path_factory):
-    log = tmp_path_factory.mktemp("worker") / "worker.log"
-    cmd = [
-        sys.executable,
-        "-m",
-        "celery",
-        "-A",
-        "app.workers.celery_app",
-        "worker",
-        "-Q",
-        "graph",
-        "--pool=solo",
-        "-l",
-        "info",
-        "--without-heartbeat",
-        "--without-gossip",
-    ]
-    with open(log, "w") as out:
-        proc = subprocess.Popen(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
-    try:
-        deadline = time.time() + 60
-        while "ready" not in log.read_text(errors="ignore"):
-            assert proc.poll() is None, log.read_text(errors="ignore")
-            assert time.time() < deadline, "worker did not start:\n" + log.read_text(
-                errors="ignore"
-            )
-            time.sleep(0.5)
-        yield log
-    finally:
-        proc.terminate()
-        proc.wait(timeout=30)
 
 
 def collect(pubsub, until_type, timeout=120):

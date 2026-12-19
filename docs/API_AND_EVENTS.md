@@ -2,13 +2,15 @@
 
 Base URL: `http://localhost:8000`. All bodies are JSON (UTF-8). Times are ISO-8601 UTC.
 
-**Auth:** header `X-API-Key`. Two keys: `PATIENT_API_KEY` (create/stream) and `CLINICIAN_API_KEY` (approve, pending queue, history). Endpoints marked 🔒 need the clinician key.
+**Auth:** header `X-API-Key`. Two keys: `PATIENT_API_KEY` (create/stream) and `CLINICIAN_API_KEY` (approve, pending queue, history; also accepted on the patient endpoints). Endpoints marked 🔒 need the clinician key: the patient key gets `403 forbidden`. The keys are shared per role, not per patient (demo shortcut): thread ids are unguessable UUIDv4s, but switch to per-patient tokens before real use.
+
+Every response carries `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. FastAPI serves the generated OpenAPI schema at `/docs`; `tests/integration/test_api.py` checks it lists every status below.
 
 **Errors** (all endpoints):
 ```json
 { "error": { "code": "not_found", "message": "thread not found", "thread_id": "..." } }
 ```
-Codes: `validation_error` (422), `unauthorized` (401), `not_found` (404), `conflict` (409), `rate_limited` (429), `internal` (500).
+Codes: `validation_error` (422), `unauthorized` (401), `forbidden` (403), `not_found` (404), `conflict` (409), `unavailable` (503, task queue down), `internal` (500), `http_error` (other framework errors, e.g. 405). `422` bodies add `details: [{loc, msg}]` (never the submitted values, which may be PHI). `rate_limited` (429) is planned for Phase 9.
 
 ---
 
@@ -25,8 +27,10 @@ Request:
 }
 ```
 - `thread_id` null → new thread (server generates a UUIDv4).
-- `message`: 1–4000 chars.
-- Returns `409 conflict` if the thread is `running` or `awaiting_approval`.
+- `message`: 1–4000 chars after trimming. Unknown fields → `422`. `metadata` is accepted but not stored yet.
+- Returns `409 conflict` if the thread is `queued`, `running` or `awaiting_approval` (claimed atomically, so a double submit enqueues once).
+- Returns `404` for an unknown `thread_id` or `patient_id`, and for a thread that belongs to a different `patient_id` (its existence isn't revealed).
+- Returns `503 unavailable` if the task can't be enqueued; the thread is marked `failed` so the patient can retry.
 
 Response `202`:
 ```json
@@ -47,7 +51,9 @@ Response `202`:
 `status` ∈ `queued | running | awaiting_patient | awaiting_approval | escalated | completed | failed`. `awaiting_patient` = intake asked a question; the next `POST /tasks` on the thread answers it.
 
 ## GET /tasks/{thread_id}/stream (SSE)
-`Content-Type: text/event-stream`. Replays events from `last_event_id` if the `Last-Event-ID` header is sent (events are buffered in a Redis Stream `events_log:{thread_id}`, capped at 500 entries, so reconnects don't miss anything). A heartbeat comment `: ping` is sent every 15 s.
+`Content-Type: text/event-stream`. Replays events after `Last-Event-ID` if that header is sent (events are buffered in a Redis Stream `events_log:{thread_id}`, capped at 500 entries, so reconnects don't miss anything), then follows the run live. A heartbeat comment `: ping` is sent every 15 s.
+
+**One stream per run:** the stream closes after a terminal event (`approval_required`/`waiting_for_clinician`, `done`, `error`), or right after the replay if the thread is idle. After sending a message or an approval, reconnect with `Last-Event-ID` to follow the next run (both endpoints set the thread to `queued` first, so the new stream waits for it).
 
 Each SSE message:
 ```
@@ -69,15 +75,17 @@ Request:
 ```
 - `decision` ∈ `approved | edited | rejected`. `edited_payload` is required when `edited` and validated against the action's payload schema.
 - `note` is required when `rejected`.
-- Idempotent: repeating the same `approval_id` with the same decision returns `200` and does nothing. A different decision on an already-decided approval → `409`.
+- Validated against the approval card before anything is recorded: the decision must be in `allowed_decisions`, `edited_payload` may only change `editable_fields`, `esi_level` must be an integer 1–5, `slot_id` must be one of the offered slots, text fields must be non-empty. Invalid → `422`, nothing claimed.
+- Idempotent: the decision is claimed atomically (`UPDATE … WHERE decision IS NULL`). Repeating the same `approval_id` with the same decision returns `200` and does nothing. A different decision on an already-decided approval → `409`. Unknown approval (or one from another thread) → `404`.
+- Every decision is written to `audit_log` (`approval_decided`, actor = `reviewer_id`).
 
-Response `202`: `{ "thread_id": "...", "approval_id": "ap_1", "status": "running" }`
+Response `202`: `{ "thread_id": "...", "approval_id": "ap_1", "status": "queued" }` (`200` with the same shape and the thread's current status for a duplicate).
 
 ## GET /approvals/pending 🔒
-Query: `?action=assign_esi&limit=50`. Returns an array of approval cards (same shape as the `approval_required` event `data`), oldest first, with ESI 1–2 and `emergency_escalation` sorted on top.
+Query: `?action=assign_esi&limit=50` (`limit` 1–500). Returns an array of approval cards (same shape as the `approval_required` event `data`, plus `created_at`): `critical` (emergency escalations) first, then `high` (ESI 1–2), then the rest, oldest first within each.
 
 ## GET /tasks/{thread_id}/history 🔒
-Checkpoint list: `[{ "checkpoint_id", "node", "ts", "state_diff" }]`.
+**Not implemented yet** (Phase 7, with the history viewer). Checkpoint list: `[{ "checkpoint_id", "node", "ts", "state_diff" }]`.
 
 ## GET /health
 `{ "status": "ok", "postgres": "ok", "redis": "ok", "chroma": "ok", "workers": 2 }`. Returns 503 if any dependency is down.
@@ -104,10 +112,10 @@ Channel: `events:{thread_id}`. Every event:
 | `run_started` | worker picks up the task | `{ "task_id": "...", "resumed": false }` |
 | `approval_resolved` | a resume starts (published before `run_started`) | `{ "approval_id", "decision" }` |
 | `routing` | supervisor decides | `{ "next_agent": "triage", "reason": "..." }` |
-| `node_started` | node begins | `{}` |
+| `node_started` | node begins. **Not emitted yet** | `{}` |
 | `token` | LLM token (patient-facing nodes only). **Not emitted yet:** LLM calls go through `app/llm/clients.py`, not LangChain models, so LangGraph can't stream tokens; `assistant_message` carries the full text | `{ "text": "..." }` |
-| `tool_call` | tool invoked | `{ "tool": "lookup_guideline", "args_redacted": {...} }` |
-| `tool_result` | tool returns | `{ "tool": "...", "summary": "5 chunks" }` |
+| `tool_call` | tool invoked. **Not emitted yet** | `{ "tool": "lookup_guideline", "args_redacted": {...} }` |
+| `tool_result` | tool returns. **Not emitted yet** | `{ "tool": "...", "summary": "5 chunks" }` |
 | `node_update` | node finished | `{ "fields": ["symptom_record"] }` (field names only; no PHI) |
 | `approval_required` | graph interrupted | see below |
 | `approval_resolved` | resume started | `{ "approval_id", "decision" }` |
