@@ -1,0 +1,112 @@
+# Production-style stack (docs/DEPLOYMENT.md). Run:
+#   docker compose -p careflow-prod --env-file .env.prod -f docker-compose.prod.yml up -d --build
+# Secrets come only from .env.prod (never committed; template: .env.prod.example).
+# Published: api :8000 and frontend :8501 (put a TLS proxy in front), Flower on 127.0.0.1:5555 only.
+# Postgres, Redis and Chroma sit on an internal network with no published ports and no internet.
+
+x-app: &app
+  build: .
+  image: careflow:${CAREFLOW_TAG:-latest}
+  env_file: .env.prod
+  environment: &urls
+    DATABASE_URL: postgresql://careflow:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}@postgres:5432/careflow
+    REDIS_URL: redis://redis:6379/0
+    CHROMA_HOST: chroma
+    CHROMA_PORT: "8000"
+  networks: [data, egress]  # egress: workers must reach the Gemini/Groq APIs
+  restart: unless-stopped
+
+x-after-migrate: &after_migrate
+  migrate: { condition: service_completed_successfully }
+  redis: { condition: service_healthy }
+  chroma: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: careflow
+      POSTGRES_USER: careflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U careflow -d careflow"], interval: 10s, timeout: 3s, retries: 10 }
+    deploy: { resources: { limits: { memory: 1g } } }
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
+    volumes: [redisdata:/data]
+    networks: [data]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 10s, timeout: 3s, retries: 10 }
+    deploy: { resources: { limits: { memory: 512m } } }
+    restart: unless-stopped
+
+  chroma:
+    image: chromadb/chroma:latest
+    volumes: [chromadata:/data]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8000 && printf \"GET /api/v2/heartbeat HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q 200 <&3'"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy: { resources: { limits: { memory: 1g } } }
+    restart: unless-stopped
+
+  # one-off: schema migrations + checkpoint tables + demo slots, before any new code serves traffic
+  migrate:
+    <<: *app
+    command: sh -c "alembic upgrade head && python -m app.memory.setup && python -m app.memory.seed_slots"
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  api:
+    <<: *app
+    command: uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --workers 2
+    ports: ["8000:8000"]
+    depends_on: *after_migrate
+    deploy: { resources: { limits: { memory: 1g } } }
+
+  worker:
+    <<: *app
+    # free tiers: one worker, concurrency 2 (DEPLOYMENT.md §4); raise both on paid tiers
+    command: celery -A app.workers.celery_app worker -l info -c 2 -Q graph --max-tasks-per-child 200
+    depends_on: *after_migrate
+    stop_grace_period: 300s  # let in-flight graph steps finish
+    deploy: { resources: { limits: { memory: 2g } } }
+
+  beat:
+    <<: *app
+    # exactly ONE beat process, or the sweeper runs twice
+    command: celery -A app.workers.celery_app beat -l info -s /tmp/celerybeat-schedule
+    depends_on: *after_migrate
+    deploy: { replicas: 1, resources: { limits: { memory: 256m } } }
+
+  frontend:
+    <<: *app
+    command: streamlit run frontend/streamlit_app.py --server.port 8501 --server.address 0.0.0.0
+    environment:
+      API_URL: http://api:8000
+    networks: [egress]
+    ports: ["8501:8501"]
+    depends_on: [api]
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  flower:
+    image: mher/flower:2.0
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      FLOWER_BASIC_AUTH: ${FLOWER_BASIC_AUTH:?set FLOWER_BASIC_AUTH=user:password in .env.prod}
+    networks: [data, egress]
+    ports: ["127.0.0.1:5555:5555"]  # local only; reach it through a VPN/SSH tunnel in the cloud
+    depends_on: { redis: { condition: service_healthy } }
+    deploy: { resources: { limits: { memory: 256m } } }
+    restart: unless-stopped
+
+networks:
+  data: { internal: true }
+  egress: {}
+
+volumes: { pgdata: {}, redisdata: {}, chromadata: {} }

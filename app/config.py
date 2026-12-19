@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     ENV: Literal["local", "test", "prod"] = "local"
+    LOG_LEVEL: Literal["debug", "info", "warning", "error"] = "info"
 
     # LLM providers
     GEMINI_API_KEY: SecretStr

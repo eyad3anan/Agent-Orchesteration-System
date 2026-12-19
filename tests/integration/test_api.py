@@ -269,7 +269,10 @@ async def test_stream_of_unknown_thread_is_404(client):
 
 async def test_health_ok_and_degraded(client, monkeypatch):
     monkeypatch.setattr(main, "count_workers", lambda: 1)
+    events.redis_client().delete("graph")
+    events.redis_client().rpush("graph", "a", "b")  # two tasks waiting on the Celery queue
     r = await client.get("/health")
+    events.redis_client().delete("graph")
     assert r.status_code == 200
     assert r.json() == {
         "status": "ok",
@@ -277,6 +280,7 @@ async def test_health_ok_and_degraded(client, monkeypatch):
         "redis": "ok",
         "chroma": "ok",
         "workers": 1,
+        "queue_depth": 2,
     }
     monkeypatch.setattr(main, "count_workers", lambda: 0)
     r = await client.get("/health")

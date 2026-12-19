@@ -70,6 +70,7 @@ class Health(BaseModel):
     redis: str
     chroma: str
     workers: int
+    queue_depth: int | None  # tasks waiting on the `graph` queue; None if Redis is down
 
 
 class ErrorDetail(BaseModel):

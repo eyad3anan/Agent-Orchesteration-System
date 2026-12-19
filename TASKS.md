@@ -85,7 +85,7 @@ Work top to bottom. Each phase ends with a check that must pass before you start
 **Check:** the thresholds in EVALS_AND_TESTING.md are met. → met (see EVALS_AND_TESTING.md §6). Not done: ESI-accuracy and patient-output safety sets; the CI workflow is written but has not run on GitHub (no remote yet).
 
 ## Phase 9: Production hardening
-- [ ] Production compose file, secrets handling, and resource limits (DEPLOYMENT.md)
-- [ ] Structured logs, `/health` deep checks, Flower for Celery
-- [ ] Orphaned-thread sweeper (periodic Celery beat task)
-- [ ] Runbook dry-run
+- [x] Production compose file, secrets handling, and resource limits (DEPLOYMENT.md)
+- [x] Structured logs, `/health` deep checks, Flower for Celery
+- [x] Orphaned-thread sweeper (periodic Celery beat task)
+- [ ] Runbook dry-run (not done: the prod image build started and the stack came up, but the smoke test was stopped to free disk space; the image needs ~7 GB while building. Run DEPLOYMENT.md §7 on CI or a cloud machine)

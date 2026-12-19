@@ -15,6 +15,7 @@
 | `chroma` | `chromadb/chroma` | 1 | persistent volume |
 
 ## 2. Production Docker Compose (key settings)
+The real file is `docker-compose.prod.yml` (secrets template: `.env.prod.example`). It adds a one-off `migrate` service that runs before api/worker/beat start, memory limits on every service, an internal-only `data` network for Postgres/Redis/Chroma, and Flower published on `127.0.0.1:5555` only, behind basic auth. Excerpt:
 ```yaml
 services:
   postgres:
@@ -82,6 +83,14 @@ task_routes = {"app.workers.tasks.*": {"queue": "graph"}}
 - Chroma: nightly volume snapshot. Guidelines can be rebuilt with `seed_knowledge`, but patient memory cannot, so back it up.
 
 ## 7. Deploy procedure
+Local dry-run of this procedure (needs ~7 GB of free disk while the image builds; not yet completed end to end):
+```bash
+cp .env.prod.example .env.prod   # fill in every value
+docker compose -p careflow-prod --env-file .env.prod -f docker-compose.prod.yml up -d --build
+docker compose -p careflow-prod --env-file .env.prod -f docker-compose.prod.yml run --rm worker python -m app.memory.seed_knowledge
+curl localhost:8000/health
+docker compose -p careflow-prod --env-file .env.prod -f docker-compose.prod.yml down      # add -v to wipe the volumes
+```
 1. CI green (lint, unit, integration). Evals pass if prompts or models changed.
 2. Build and tag the image `careflow:<git-sha>`.
 3. `alembic upgrade head` (one-off job) **before** the new code rolls out. Migrations must be backward compatible.
@@ -92,15 +101,16 @@ task_routes = {"app.workers.tasks.*": {"queue": "graph"}}
 ## 8. Troubleshooting
 | Symptom | Likely cause | Fix |
 |---|---|---|
+| Approval recorded but thread never resumed | Enqueue failed after the decision | `sweep_orphans` re-enqueues `resume_graph` for it after 10 min (idempotent) |
 | Tasks stuck `queued` | No worker consuming `graph`, or broker URL mismatch | `celery -A app.workers.celery_app inspect active_queues`; check `REDIS_URL` on api vs worker |
 | Task lost after a worker crash | With the Redis broker an unacked task comes back only after `visibility_timeout` (3600 s) | Wait, or restart the worker (a warm shutdown re-queues); the Phase 9 `orphan_sweeper` reports these |
-| Tasks stuck `running` forever | Worker killed without redelivery, or a hung LLM call | Check Flower. `orphan_sweeper` (beat, every 5 min) marks `running` tasks with no heartbeat for > 10 min as `failed` and publishes `error`; resume manually with `POST /admin/threads/{id}/resume` |
-| Orphaned threads (`awaiting_approval` for days) | Nobody reviewed it | `approval_sla_watch` re-alerts; the admin can reject with a note to close it. Never auto-approve |
+| Tasks stuck `running` forever | Worker killed without redelivery, or a hung LLM call | Check Flower. `sweep_orphans` (beat, every 5 min, `app/workers/maintenance.py`) marks threads `running` for > 10 min as `failed` and publishes an `error` event (`code: orphaned`). The patient can send a new message to continue. There is no admin resume endpoint yet |
+| Orphaned threads (`awaiting_approval` for days) | Nobody reviewed it | Not automated yet (`approval_sla_watch` is planned): the queue shows the wait time; a clinician can reject with a note to close it. Never auto-approve |
 | Same task executed twice | `visibility_timeout` shorter than the run | Keep `visibility_timeout` > `task_time_limit`; side-effect tools are idempotent |
 | SSE stream silent | Proxy buffering | Disable buffering (`X-Accel-Buffering: no`, nginx `proxy_buffering off`), keep heartbeats |
 | `GraphRecursionError` spikes | Prompt regression causing ping-pong | Check routing evals; roll back the prompt version |
 | Fallback rate high / many 429s | Free-tier RPM/RPD exhausted | Lower worker concurrency; check daily quota in the Groq console / AI Studio; daily quotas reset, so wait or upgrade |
-| Checkpoint table growing fast | Purge job not running | Check `beat` is up (exactly 1); run `purge_old_threads` manually |
+| Checkpoint table growing fast | No checkpoint purge yet (`purge_old_threads` is planned) | Delete finished threads with the checkpointer's `delete_thread`; `beat` already purges expired patient memory daily (`purge_patient_memory`) |
 | Chroma returns nothing | Different embedding model at write vs query time | Re-ingest with the configured `GEMINI_EMBEDDING_MODEL` |
 | `prepared statement already exists` | PgBouncer in transaction mode | Keep `prepare_threshold=0` in the pool kwargs |
 

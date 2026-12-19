@@ -320,6 +320,10 @@ def health() -> JSONResponse:
         "chroma": _check(lambda: get_client().heartbeat()),
     }
     workers = count_workers()
+    try:
+        depth = events.redis_client().llen("graph")  # the Celery queue is a Redis list
+    except Exception:
+        depth = None
     ok = all(v == "ok" for v in deps.values()) and workers > 0
-    body = Health(status="ok" if ok else "degraded", workers=workers, **deps)
+    body = Health(status="ok" if ok else "degraded", workers=workers, queue_depth=depth, **deps)
     return JSONResponse(body.model_dump(), status_code=200 if ok else 503)

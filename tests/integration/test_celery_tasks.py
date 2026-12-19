@@ -48,3 +48,24 @@ def test_run_then_resume_through_celery(eager, monkeypatch, tools):
     out = resume_graph.delay(t, approval_id, {"decision": "approved", "reviewer_id": "n1"})
     assert out.get() == "completed"
     assert events.replay(t)[-1]["type"] == "done"
+
+
+def test_beat_schedules_the_upkeep_tasks():
+    import app.workers.tasks  # noqa: F401  registers the tasks
+
+    sched = {e["task"]: e["schedule"] for e in celery_app.conf.beat_schedule.values()}
+    assert sched["app.workers.tasks.sweep_orphans"] == 300
+    assert sched["app.workers.tasks.purge_patient_memory"] == 24 * 3600
+    assert set(sched) <= set(celery_app.tasks)
+
+
+def test_sweep_task_enqueues_through_celery(monkeypatch):
+    from app.workers import maintenance, tasks
+
+    sent = []
+    monkeypatch.setattr(celery_app, "send_task", lambda name, args: sent.append((name, args)))
+    monkeypatch.setattr(
+        maintenance, "sweep_orphans", lambda enqueue: enqueue("x", [1]) or {"ok": []}
+    )
+    assert tasks.sweep_orphans() == {"ok": []}
+    assert sent == [("x", [1])]

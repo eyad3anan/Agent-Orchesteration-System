@@ -94,7 +94,7 @@ Checkpoint timeline, oldest first (up to 500):
 - Contains patient data: clinician key only. `404` for an unknown thread.
 
 ## GET /health
-`{ "status": "ok", "postgres": "ok", "redis": "ok", "chroma": "ok", "workers": 2 }`. Returns 503 if any dependency is down.
+`{ "status": "ok", "postgres": "ok", "redis": "ok", "chroma": "ok", "workers": 2, "queue_depth": 0 }`. Returns 503 if any dependency is down or no worker answers. `queue_depth` is the number of tasks waiting on the `graph` queue (`null` if Redis is down); scale workers on it.
 
 ---
 
