@@ -22,7 +22,6 @@ PATIENT_MEMORY = "patient_memory"
 # shortcut: ~4 chars per token instead of a real tokenizer; swap in one if chunk sizes matter more
 MAX_CHUNK_CHARS = 800 * 4
 OVERLAP_CHARS = 100 * 4
-EMBED_BATCH = 100
 
 # (texts, task_type) -> vectors. task_type: RETRIEVAL_DOCUMENT | RETRIEVAL_QUERY
 Embedder = Callable[[list[str], str], list[list[float]]]
@@ -32,22 +31,9 @@ Embedder = Callable[[list[str], str], list[list[float]]]
 
 
 def gemini_embedder(texts: list[str], task_type: str) -> list[list[float]]:
-    # Imported here so the rest of the module works without the SDK configured (tests, tooling).
-    # Phase 3 moves this behind app/llm/clients.py (redaction + rate limiting).
-    from google import genai
-    from google.genai import types
+    from app.llm.clients import embed  # lazy: keeps tests that inject a fake embedder SDK-free
 
-    s = get_settings()
-    client = genai.Client(api_key=s.GEMINI_API_KEY.get_secret_value())
-    vectors: list[list[float]] = []
-    for i in range(0, len(texts), EMBED_BATCH):
-        resp = client.models.embed_content(
-            model=s.GEMINI_EMBEDDING_MODEL,
-            contents=texts[i : i + EMBED_BATCH],
-            config=types.EmbedContentConfig(task_type=task_type),
-        )
-        vectors.extend(e.values for e in resp.embeddings)
-    return vectors
+    return embed(texts, task_type)
 
 
 # ---------- client / collections ----------
@@ -221,7 +207,10 @@ def save_patient_summary(
     collection: Collection | None = None,
     now: int | None = None,
 ) -> str:
-    """Store a REDACTED visit summary. Caller must redact first (no names/DOB/contacts)."""
+    """Store a visit summary. It is redacted here too, so no names/DOB/contacts reach Chroma."""
+    from app.safety.redaction import Redactor
+
+    summary = Redactor().redact(summary)
     col = collection or get_collection(PATIENT_MEMORY)
     now = now or int(time.time())
     ttl = get_settings().PATIENT_MEMORY_TTL_DAYS * 86_400

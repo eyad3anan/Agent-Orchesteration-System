@@ -4,7 +4,7 @@ Model IDs come from `app/config.py`; the defaults are listed here. Each agent's 
 
 Provider split: **Gemini** handles reasoning- and safety-critical nodes (supervisor, triage, knowledge, escalation). **Groq** (fast open models) handles extraction and transactional nodes (intake, scheduling). Each has the other as its fallback.
 
-Structured output: Gemini uses `response_schema` (Pydantic model). Groq uses `response_format={"type": "json_schema", "strict": true}`, which only `openai/gpt-oss-120b` / `openai/gpt-oss-20b` support among Groq's production models. Every field must be `required` (optional fields as `["type","null"]`) with `additionalProperties: false`. Strict mode can't be combined with tool calling or streaming, so **nodes call tools in code first, then make one structured LLM call**.
+Structured output: Gemini uses `response_schema` (Pydantic model). Groq uses `response_format={"type": "json_schema", "strict": true}`, which only `openai/gpt-oss-120b` / `openai/gpt-oss-20b` support among Groq's production models. Every field must be `required` (optional fields as `["type","null"]`) with `additionalProperties: false`. Strict mode can't be combined with tool calling or streaming, so **nodes call tools in code first, then make one structured LLM call**. Output schemas can't contain free-form dicts (strict mode rejects them): use lists of small models, e.g. `vitals: list[Vital{name, value}]`, and convert to the `AgentState` dict in the node.
 
 ---
 

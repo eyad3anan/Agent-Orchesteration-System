@@ -1,0 +1,1 @@
+It sounds like you may be going through something very difficult, and you deserve support right now. Please contact {crisis_line} or your local emergency number. A clinician has been notified and will reach out.

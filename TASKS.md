@@ -32,10 +32,10 @@ Work top to bottom. Each phase ends with a check that must pass before you start
 - [x] Run `seed_knowledge` with a real `GEMINI_API_KEY` (integration tests use a fake embedder)
 
 ## Phase 3: LLM and safety layer
-- [ ] `app/safety/redaction.py`: PHI redaction (names, DOB, MRN, phone, email, address, SSN) with a reversible token map
-- [ ] `app/llm/clients.py`: `chat(provider, model, messages, schema=None)` with redaction, retries, timeout, provider fallback (Gemini ↔ Groq), and a client-side rate limiter for the free tiers
-- [ ] `load_prompt(agent, version)`
-- [ ] Unit tests: redaction cases, fallback on 5xx or timeout
+- [x] `app/safety/redaction.py`: PHI redaction (names, DOB, MRN, phone, email, address, SSN) with a reversible token map
+- [x] `app/llm/clients.py`: `chat(provider, model, messages, schema=None)` with redaction, retries, timeout, provider fallback (Gemini ↔ Groq), and a client-side rate limiter for the free tiers
+- [x] `load_prompt(agent, version)`
+- [x] Unit tests: redaction cases, fallback on 5xx or timeout
 
 **Check:** no direct `google.genai`/`groq` imports outside `app/llm/` (grep test).
 
