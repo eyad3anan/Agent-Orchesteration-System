@@ -17,6 +17,21 @@ A multi-agent system for **patient intake and triage support**. A supervisor age
 7. Before anything clinically meaningful happens (an urgency assignment, a booking, a message to the patient, or an emergency escalation), the graph **pauses** and a clinician approves, edits, or rejects it in the UI.
 8. Conversation state is checkpointed in **PostgreSQL** by `thread_id`, and long-term knowledge lives in **ChromaDB**, so a session survives restarts and a returning patient's context can be recalled.
 
+## Screenshots
+All patients shown are made up.
+
+**Patient view: emergency.** Rule-based red flags fire before any LLM call. The patient is told to seek emergency care right away, and the chat locks while a clinician reviews.
+
+![Patient symptom check showing an emergency banner](docs/images/patient-emergency.png)
+
+**Clinician approval queue.** Triage proposes an urgency level (ESI) with its rationale and evidence. Nothing reaches the patient until a clinician approves, edits or rejects it.
+
+<img src="docs/images/approval-card.png" alt="Approval card for a proposed ESI 4 triage level" width="560">
+
+**Thread history.** Every step is checkpointed in PostgreSQL. This emergency went supervisor, then escalation, then human review, then finalize.
+
+![Thread history with conversation and step timeline](docs/images/thread-history.png)
+
 ## Architecture
 
 ```mermaid
