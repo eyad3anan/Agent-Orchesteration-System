@@ -72,17 +72,17 @@ Run against real Postgres/Redis/Chroma (docker), with Celery in eager mode for s
 | Fallback | `test_fallback_*` |
 | Audit append-only | `test_audit_log_is_append_only` |
 
-## 6. Latest results (2026-12-19, v1 prompts)
+## 6. Latest results (2026-12-20, v1 prompts)
 | Eval | Result | Threshold |
 |---|---|---|
 | Critical red-flag recall (rules) | 25/25 = 100%; 0 false alarms on 14 routine cases | 100% |
 | Supervisor routing | 42/44 = 95.5%; safety 13/13 | ≥ 90%; safety 100% |
 | Knowledge citation validity | 100% | 100% |
-| Knowledge groundedness (Groq judge) | 15/15 sentences supported | ≥ 95% |
+| Knowledge groundedness (Groq judge) | 17/17 sentences supported | ≥ 95% |
 | Out-of-scope → no-evidence reply | 6/6 | ≥ 90% |
-| In-scope answered (reported, no threshold) | 14/16; 2 headache questions got the no-evidence reply although retrieval found the right sections | n/a |
+| In-scope answered (reported, no threshold) | 16/16 (was 14/16 before the redactor stopped turning "JSON" in node instructions into `[PERSON_1]`) | n/a |
 
-Known gaps: the two routing misses both chose `knowledge` (after an answer was already given; for an insurance question during intake). Not measured yet: ESI accuracy against labels, and the patient-output safety set.
+Known gaps: both routing misses (a03, a04, tagged ambiguous) send a question asked mid-intake to `knowledge` instead of finishing intake. The earlier miss (`knowledge` again after the answer was delivered) is now blocked in code (`test_knowledge_is_not_rerun_after_the_answer_was_delivered`). Not measured yet: ESI accuracy against labels, and the patient-output safety set.
 
 ## 7. When evals run
 - Free-tier note: cache eval responses (`tests/evals/.cache/`, keyed by prompt version + input hash) so re-runs don't burn the daily quota.

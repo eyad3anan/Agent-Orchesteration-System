@@ -65,3 +65,11 @@ def test_ner_catches_unknown_person_and_place():
     out = Redactor().redact("My neighbour Robert Johnson drove me from Chicago. Chest pain 7/10.")
     assert "Robert" not in out and "Johnson" not in out and "Chicago" not in out
     assert "Chest pain 7/10" in out
+
+
+@pytest.mark.parametrize(
+    "text", ["Answer as JSON.", "Produce the triage proposal as JSON.", "Choose a slot as JSON."]
+)
+def test_node_instructions_are_not_mistaken_for_names(text):
+    # spaCy tagged "JSON" as a PERSON, so the model was told "Answer as [PERSON_1]."
+    assert Redactor().redact(text) == text

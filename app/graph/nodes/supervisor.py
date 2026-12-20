@@ -52,7 +52,10 @@ def allowed(choice: str, state: AgentState) -> bool:
         return bool(record.get("complete")) and not state.get("triage")
     if choice == SCHEDULING:
         return esi is not None and esi >= 3 and not state.get("booking")
-    return True  # knowledge, escalation, FINISH
+    if choice == KNOWLEDGE:  # only for a question the patient is still waiting on
+        msgs = state.get("messages") or []
+        return bool(msgs) and msgs[-1].type == "human"
+    return True  # escalation, FINISH
 
 
 def rule_route(state: AgentState) -> str:

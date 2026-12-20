@@ -163,3 +163,15 @@ def test_strict_schema_rejects_free_dicts():
 
     with pytest.raises(ValueError, match="free-form"):
         strict_json_schema(Bad)
+
+
+def test_c1_control_characters_from_the_model_are_removed(monkeypatch):
+    # Gemini sometimes emits U+0080-U+009F instead of a symbol like the degree sign; they render as boxes
+    use(
+        monkeypatch,
+        Fake('{"next_agent": "intake", "reason": "fever of 40 \\u0090C \u0086noted"}'),
+        Fake(),
+    )
+    r = chat("supervisor", "s", [{"role": "user", "content": "u"}], schema=Route)
+    assert r.parsed.reason == "fever of 40 C noted"
+    assert not any("\x80" <= ch <= "\x9f" for ch in r.text)

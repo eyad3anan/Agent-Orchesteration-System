@@ -93,7 +93,11 @@ class Redactor:
                 for m in re.finditer(rf"\b{re.escape(name)}\b", text, re.IGNORECASE)
             ]
         if self.use_ner:
-            for r in _analyzer().analyze(text, entities=list(_NER_LABELS), language="en"):
+            # spaCy tags "JSON" in our own node instructions as a PERSON
+            hits = _analyzer().analyze(
+                text, entities=list(_NER_LABELS), language="en", allow_list=["JSON"]
+            )
+            for r in hits:
                 if r.score >= 0.5:
                     spans.append((r.start, r.end, _NER_LABELS[r.entity_type]))
         # keep the earliest, then longest span; drop anything overlapping it

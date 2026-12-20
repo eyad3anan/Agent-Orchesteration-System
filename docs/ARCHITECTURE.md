@@ -84,7 +84,7 @@ flowchart TD
   1. red-flag rules re-run on the patient's raw words every step; any critical flag → `escalation`
   2. `step_count >= MAX_GRAPH_STEPS - 2`, any `agent_visits[x] >= MAX_AGENT_VISITS` (6), or token budget spent → `escalation`
   3. approved ESI 1–2 → `escalation`; rejected ESI → `triage`
-  4. otherwise ask the LLM; a choice that isn't allowed in the current state is replaced by a deterministic route
+  4. otherwise ask the LLM; a choice that isn't allowed in the current state is replaced by a deterministic route (e.g. `knowledge` only while the patient's last message is unanswered, so an answered question is never drafted twice)
 - **Interrupts:** only in `human_review`, for `assign_esi`, `book_appointment`, `send_message` and `emergency_escalation`. Side effects (booking, outbox) run after the decision and are idempotent by `{thread_id}:{approval_id}`. See GUARDRAILS_AND_SAFETY.md.
 - **Compile:** `builder.compile(checkpointer=PostgresSaver(pool))`. Invoke with `config={"configurable": {"thread_id": tid}, "recursion_limit": settings.MAX_GRAPH_STEPS}`.
 

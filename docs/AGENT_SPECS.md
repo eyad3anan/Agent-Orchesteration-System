@@ -27,7 +27,7 @@ Structured output: Gemini uses `response_schema` (Pydantic model). Groq uses `re
 **LLM routing rules (in the prompt):**
 - `symptom_record.complete` is false → `intake`
 - Complete record, no `triage` yet → `triage`
-- Triage needs guideline evidence, or the patient asked a clinical-info question → `knowledge`
+- Triage needs guideline evidence, or the patient asked a clinical-info question → `knowledge` (code rejects this pick once the last message is already an answer)
 - Triage approved and ESI ≥ 3 with no booking → `scheduling`
 - ESI 1–2 approved → `escalation`
 - All done, or the patient ended the chat → `FINISH`

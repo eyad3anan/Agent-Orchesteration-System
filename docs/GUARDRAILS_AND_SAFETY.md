@@ -46,6 +46,8 @@ Location: `app/safety/redaction.py`, called by `app/llm/clients.py` on every out
 | Free-text locations, employers | `[LOC_n]` / `[ORG_n]` | Presidio |
 
 - Kept (clinically needed): age, sex, symptoms, vitals, conditions, medications, allergies.
+- Never redacted: the word "JSON" (Presidio allow-list; spaCy mistook it for a name in our node instructions).
+- On the way back, `clients.py` strips C1 control characters (U+0080–U+009F) from model output; Gemini sometimes emits one in place of a symbol such as °, which showed as a box to the patient.
 - The token map is kept per call, in memory only, and used to re-identify output shown inside our system. It is never logged.
 - `PHI_REDACTION_ENABLED=false` is allowed only when `ENV=local`. Startup fails otherwise.
 - A CI grep test fails the build if `google.genai` or `groq` is imported outside `app/llm/`.

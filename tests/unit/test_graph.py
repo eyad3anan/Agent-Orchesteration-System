@@ -238,14 +238,23 @@ def test_intake_stops_asking_after_max_followups(monkeypatch, tools, env):
 
 def test_visit_cap_escalates(monkeypatch, tools, env):
     answer = s.KnowledgeAnswer(answer="Info [g_1].", citations=["g_1"], insufficient_evidence=False)
+    incomplete = record(complete=False, severity_0_10=None)
+    ask = s.IntakeResult(symptom_record=incomplete, follow_up_question="Symptoms?")
     use_llm(
         monkeypatch,
-        supervisor=[route("knowledge")] * 10,
+        supervisor=[route("knowledge")] * 20,  # after each answer the pick is overridden to intake
         knowledge=[answer] * 10,
+        intake=[ask] * 10,
         escalation=["- loop"],
     )
-    env["say"]("question")
-    for _ in range(6):  # cap 6: six knowledge runs allowed, the 7th routing escalates
+    from app.config import get_settings
+
+    # cap 3 (below INTAKE_MAX_FOLLOWUPS=4, so intake keeps asking instead of moving on to triage)
+    monkeypatch.setattr(get_settings(), "MAX_AGENT_VISITS", 3)
+    for i in range(
+        3
+    ):  # a patient who keeps asking new questions; the routing after the 3rd escalates
+        env["say"](f"question {i}")
         env["decide"]("approved")
     p = env["pending"]()
     assert p["action"] == "emergency_escalation"

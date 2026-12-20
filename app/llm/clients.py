@@ -6,6 +6,7 @@ See docs/GUARDRAILS_AND_SAFETY.md §6 and docs/AGENT_SPECS.md for the per-agent 
 """
 
 import random
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -34,6 +35,9 @@ ROUTES: dict[str, list[tuple[str, str]]] = {
 }
 
 RETRY_DELAYS = (1.0, 2.0)  # two retries on the same provider, then fall back
+# C1 control characters (raw or JSON-escaped). Gemini sometimes emits one in place of a symbol
+# such as the degree sign; they are never valid text and render as boxes for the patient.
+_C1 = re.compile(r"[\x80-\x9f]|\\u00[89][0-9a-fA-F]")
 
 
 class LLMUnavailable(Exception):
@@ -244,7 +248,7 @@ def _attempt(provider, model, system, messages, schema, redactor, max_tokens, te
         )
 
     raw = once(messages)
-    text = redactor.restore(raw.text) if redactor else raw.text
+    text = _C1.sub("", redactor.restore(raw.text) if redactor else raw.text)
     if schema is None:
         return raw, text, None
     try:
@@ -260,7 +264,7 @@ def _attempt(provider, model, system, messages, schema, redactor, max_tokens, te
             },
         ]
         raw2 = once(repair)
-        text = redactor.restore(raw2.text) if redactor else raw2.text
+        text = _C1.sub("", redactor.restore(raw2.text) if redactor else raw2.text)
         raw2.input_tokens += raw.input_tokens
         raw2.output_tokens += raw.output_tokens
         try:
